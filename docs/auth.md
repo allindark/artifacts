@@ -40,6 +40,10 @@ Nothing is written on that path, so fix the two variables and boot again. The se
 when there is no admin yet, so a stale value in the environment cannot lock you out of an
 instance that already has one.
 
+## Team accounts
+
+Use [team mode](team.md) for multiple people on one Docker host. Each account gets its own workspace and signs in through the team portal. The single-admin instructions above describe the standalone server.
+
 ## Sign-in from another service
 
 If another service already knows who owns this dashboard, it can sign them in here without a second

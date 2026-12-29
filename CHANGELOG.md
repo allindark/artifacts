@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- [Team mode](docs/team.md): one sign-in page, separate personal dashboards, projects, storage, API keys and site origins. An administrator can create or suspend accounts and change storage quotas.
+
 ## 1.11.0
 
 Pictures are a format of their own, agents publish from disk, and a client's yes comes first. Read "Before you upgrade" first.

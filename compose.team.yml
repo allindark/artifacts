@@ -1,0 +1,25 @@
+services:
+  team:
+    build: .
+    image: artifacts-team:local
+    init: true
+    command: ["node", "team.js"]
+    environment:
+      TEAM_URL: ${TEAM_URL:?set TEAM_URL}
+      TEAM_FILES_URL: ${TEAM_FILES_URL:?set TEAM_FILES_URL}
+      TEAM_ADMIN_PASSWORD: ${TEAM_ADMIN_PASSWORD:?set TEAM_ADMIN_PASSWORD}
+      TEAM_CAPACITY: "10"
+    ports:
+      - "${TEAM_BIND:?set TEAM_BIND}:8800-8820:8800-8820"
+    volumes:
+      - team-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8800/healthz',{headers:{host:new URL(process.env.TEAM_URL).host}},r=>process.exit(r.statusCode===200?0:1))"]
+      interval: 30s
+      start_period: 30s
+      start_interval: 3s
+      timeout: 5s
+      retries: 3
+volumes:
+  team-data:

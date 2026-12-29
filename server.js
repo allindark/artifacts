@@ -3103,6 +3103,19 @@ async function changeTrash(slug, action, expected, createdAt, { undo = false } =
 
 const app = express();
 app.disable('x-powered-by');
+// In team mode the dashboard and the content listener must not be interchangeable,
+// even when a non-browser client supplies its own Host header.
+const teamContentPort = Number(process.env.TEAM_CONTENT_PORT);
+if (teamContentPort) {
+  if (!origins.split || !ticketKey) throw new Error('Team workspaces require split origins and ticket login');
+  const dashboard = new URL(BASE_URL).host;
+  const content = new URL(ARTIFACT_URL).host;
+  app.use((req, res, next) => {
+    const expected = req.socket.localPort === teamContentPort ? content : dashboard;
+    if (req.get('host')?.toLowerCase() !== expected) return res.sendStatus(421);
+    next();
+  });
+}
 // Express matches a route path without regard to case by default, so `POST /API/artifacts`
 // reached the publish handler while every middleware that reads `req.path` and compares it to
 // a lowercase prefix skipped it. A real artifact was published that way, past the body-size
@@ -5459,7 +5472,13 @@ const feedbackLimiter = createRateLimiter({ windowMs: 60_000, max: 10 });
 
 // Drives the dashboard's first-run vs login screen. Unauthenticated by design.
 app.get('/api/auth/session', (req, res) => {
-  if (ticketKey) return res.json({ authenticated: !!sessionPrincipal(req), needsSetup: false, signInElsewhere: { url: LOGIN_TICKET_URL } });
+  if (ticketKey) {
+    const authenticated = !!sessionPrincipal(req);
+    return res.json({
+      authenticated, needsSetup: false, signInElsewhere: { url: LOGIN_TICKET_URL },
+      ...(teamContentPort && authenticated ? { username: process.env.LOGIN_TICKET_SUBJECT } : {}),
+    });
+  }
   res.json({ authenticated: !!sessionPrincipal(req), needsSetup: !auth.admin });
 });
 
@@ -6583,7 +6602,14 @@ async function scanTrashAndPins() {
   }
 }
 
+if (teamContentPort) {
+  // A suspended workspace must not accept an old dashboard cookie on reactivation.
+  await update((a) => { a.adminSecret = crypto.randomBytes(32).toString('hex'); });
+  await new Promise((resolve) => app.listen(teamContentPort, resolve));
+  process.on('disconnect', () => process.exit(0));
+}
 app.listen(PORT, () => {
+  if (teamContentPort) process.send?.({ ready: true, ticketsSince });
   // It reads every record, so it lets whoever woke the server be answered first.
   setTimeout(cleanTrashAndPins, 2000).unref();
   usage.start();

@@ -175,7 +175,7 @@ async function checkSession() {
   if (typeof s?.authenticated !== 'boolean') return showUnreachable(!!res && !res.ok);
   ELSEWHERE = s.signInElsewhere || null;
   if (ELSEWHERE) {
-    S.user = 'Owner';
+    S.user = s.username || 'Owner';
     $('pwForm').hidden = true;
   }
   // Signed in but holding no token (the page came from a cache or a frame) counts as signed
