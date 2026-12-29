@@ -1,5 +1,6 @@
 // Another name is right for a taken address only. After any other refusal it would leave a second copy.
 import test from 'node:test';
+import { dashboardFunction } from './helpers/dashboard.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -9,7 +10,7 @@ test('an upload is sent again under another name only when its name is taken', a
   async function slugsSent(refusal) {
     const sent = [];
     const sendSpec = async (spec, slug) => (sent.push(slug), sent.length > 1 ? { ok: true, status: 201, data: {} } : { ok: false, status: 409, data: refusal });
-    const publishSpec = new Function('sendSpec', 'bySlug', 'PUBLISHED_NOW', 'replaceInstead', 'loadData', 'renderAll', `${code}; return publishSpec;`)(sendSpec, () => undefined, new Set(), assert.fail, async () => true, () => {});
+    const publishSpec = dashboardFunction('sendSpec', 'bySlug', 'PUBLISHED_NOW', 'replaceInstead', 'loadData', 'renderAll', `${code}; return publishSpec;`)(sendSpec, () => undefined, new Set(), assert.fail, async () => true, () => {});
     await publishSpec({ slug: 'plan', autoSlug: true });
     return sent;
   }
@@ -26,7 +27,7 @@ test('the noter of server errors hands an upload every argument', async () => {
   const script = await readFile(new URL('../public/dashboard/start.js', import.meta.url), 'utf8');
   const code = /upload = async function uploadNoted\([^]*?\n\};\n/.exec(script)[0];
   let got;
-  const noted = new Function('uploadBase', 'noteError', `let upload; ${code}; return upload;`)(async (...args) => (got = args, { status: 201, data: {} }), () => {});
+  const noted = dashboardFunction('uploadBase', 'noteError', `let upload; ${code}; return upload;`)(async (...args) => (got = args, { status: 201, data: {} }), () => {});
   await noted(1, 2, 3, 4, 5, 6);
   assert.deepEqual(got, [1, 2, 3, 4, 5, 6]);
 });
@@ -37,7 +38,7 @@ test('a storage that refused says so, in words for whoever can act on it', async
   const start = await readFile(new URL('../public/dashboard/start.js', import.meta.url), 'utf8');
   const words = /const errText = [^]*?\nconst storageText = [^]*?;\n/.exec(base)[0];
   const problem = /function problemOf\([^]*?\n\}\n/.exec(start)[0];
-  const said = (hosted) => new Function('hosted', 'S', 'UNCONFIRMED', `${words}${problem}; return problemOf;`)(() => hosted, { cfg: {} }, 'not confirmed')(
+  const said = (hosted) => dashboardFunction('hosted', 'S', 'UNCONFIRMED', `${words}${problem}; return problemOf;`)(() => hosted, { cfg: {} }, 'not confirmed')(
     { ok: false, status: 507, unsure: true, data: { code: 'storage_refused', error: 'The storage of this server refused the change.' } }, { name: 'plan.html' });
   assert.equal(said(false).text, 'The storage of this server refused the change.');
   assert.match(said(true).text, /^Too much was saved in one day/);

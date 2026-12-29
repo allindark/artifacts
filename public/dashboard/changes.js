@@ -108,17 +108,17 @@ async function sendChanges(items, op) {
 // changed a file, and a value that happens to match never earns an Undo.
 // ---------------------------------------------------------------------------------------------
 const whoWords = (a) => (a.visibility === 'private' ? 'private' : a.visibility === 'password' ? 'password protected' : 'public');
-const offWords = (a) => (a.disabled ? ', turned off' : expired(a) ? ', ended' : '');
+const offWords = (a) => (a.disabled ? tr(', turned off') : expired(a) ? tr(', ended') : '');
 function stateNow(a, op) {
-  if (op.trash || op.remove) return 'Still in the library (' + whoWords(a) + offWords(a) + ')';
-  if (op.tag) return (a.tags || []).includes(op.tag) ? 'Tagged “' + op.tag + '”' : 'Still without the tag “' + op.tag + '”';
+  if (op.trash || op.remove) return tr('Still in the library (') + whoWords(a) + offWords(a) + ')';
+  if (op.tag) return (a.tags || []).includes(op.tag) ? tr('Tagged “') + op.tag + '”' : tr('Still without the tag “') + op.tag + '”';
   const patch = op.patch(a);
-  if ('project' in patch) return a.project ? 'Still in ' + pathLabel(a.project) : 'Still in no project';
-  if ('expiresAt' in patch) return a.expiresAt ? 'Still ends ' + fmtFull(a.expiresAt) : 'Still has no end date';
-  if (patch.disabled === true) return a.disabled ? 'Turned off' : 'Still on (' + whoWords(a) + ')';
-  if (patch.disabled === false) return a.disabled ? 'Still turned off' : 'On';
-  if (a.visibility === 'password' && patch.password) return 'Password protected, new password not confirmed';
-  return 'Still ' + whoWords(a) + offWords(a);
+  if ('project' in patch) return a.project ? tr('Still in ') + pathLabel(a.project) : tr('Still in no project');
+  if ('expiresAt' in patch) return a.expiresAt ? tr('Still ends ') + fmtFull(a.expiresAt) : tr('Still has no end date');
+  if (patch.disabled === true) return a.disabled ? tr('Turned off') : tr('Still on (') + whoWords(a) + ')';
+  if (patch.disabled === false) return a.disabled ? tr('Still turned off') : tr('On');
+  if (a.visibility === 'password' && patch.password) return tr('Password protected, new password not confirmed');
+  return tr('Still ') + whoWords(a) + offWords(a);
 }
 function matchesChange(a, op) {
   if (op.trash || op.remove || op.restore) return false;
@@ -132,14 +132,14 @@ function matchesChange(a, op) {
 // Why, from the server's code; its own words only when there is no code for it.
 function whyNot(r) {
   if (!r) return '';
-  if (r.status === 0) return 'No connection.';
+  if (r.status === 0) return tr('No connection.');
   const code = r.data && r.data.code;
-  if (code === 'changed_elsewhere') return 'It was changed somewhere else.';
-  if (code === 'artifact_in_trash') return 'It is in Trash.';
-  if (code === 'artifact_not_found' || r.status === 404) return 'It is no longer at this address.';
-  if (code === 'record_damaged') return 'Its record is damaged and has to be repaired in storage.';
-  if (code === 'rename_unfinished') return 'A change of its address has not finished yet.';
-  if (r.status >= 500) return 'The server had a problem.';
+  if (code === 'changed_elsewhere') return tr('It was changed somewhere else.');
+  if (code === 'artifact_in_trash') return tr('It is in Trash.');
+  if (code === 'artifact_not_found' || r.status === 404) return tr('It is no longer at this address.');
+  if (code === 'record_damaged') return tr('Its record is damaged and has to be repaired in storage.');
+  if (code === 'rename_unfinished') return tr('A change of its address has not finished yet.');
+  if (r.status >= 500) return tr('The server had a problem.');
   return errText(r);
 }
 
@@ -160,18 +160,18 @@ async function checkChanges(items, op) {
     if (result?.status === 0 && !item.unknown && !op.remove) item.why = NO_CONNECTION;
     if (item.unknown) {
       item.done = item.done && !!item.saved;
-      item.state = 'Not known';
+      item.state = tr('Not known');
       if (!item.done && op.remove) { if (!bySlug(a.slug)) S.items.push(a); }
     } else if (op.restore) {
       item.done = !!current && answered;
-      item.state = binned.has(a.slug) ? 'Still in Trash' : current ? 'Another file is at this address' : 'No longer in Trash';
+      item.state = binned.has(a.slug) ? tr('Still in Trash') : current ? tr('Another file is at this address') : tr('No longer in Trash');
       item.retry = binned.has(a.slug) && result?.status !== 409;
     } else if (!current) {
       const inTrash = binned.has(a.slug);
       item.done = answered && (inTrash ? !!op.trash : !!op.remove);
-      item.state = inTrash ? 'In Trash' : 'No longer at this address';
+      item.state = inTrash ? tr('In Trash') : tr('No longer at this address');
       // The state says it all, unless the request itself failed for another reason.
-      if (result?.status === 404 || result?.data?.code === 'changed_elsewhere' || result?.data?.code === 'artifact_in_trash') item.why = inTrash ? 'It was moved there somewhere else.' : 'It was renamed or deleted somewhere else.';
+      if (result?.status === 404 || result?.data?.code === 'changed_elsewhere' || result?.data?.code === 'artifact_in_trash') item.why = inTrash ? tr('It was moved there somewhere else.') : tr('It was renamed or deleted somewhere else.');
       if (!inTrash && op.remove) forget(a.slug);
     } else {
       const matches = matchesChange(current, op);
@@ -183,7 +183,7 @@ async function checkChanges(items, op) {
       item.state = stateNow(current, op);
       // The list cannot show a new password, but an unchanged stamp says the write never landed.
       item.retry = result?.data?.code === 'rename_unfinished' || (!conflict && !['record_damaged', 'artifact_in_trash'].includes(result?.data?.code) && (!matches || op.visibility === 'password'));
-      if (conflict && !item.retry) item.why = 'It was changed somewhere else.';
+      if (conflict && !item.retry) item.why = tr('It was changed somewhere else.');
     }
   }
 }
@@ -192,18 +192,18 @@ async function checkChanges(items, op) {
 // The files that did not change: each one by name, how it is now, why, and what can be tried.
 // ---------------------------------------------------------------------------------------------
 function reportTitle(left, op) {
-  if (left[0].unknown) return 'Could not check ' + plural(left.length, 'file');
+  if (left[0].unknown) return tr('Could not check ') + plural(left.length, 'file');
   const open = left.filter((item) => item.current && whoWords(item.current) === 'public' && !offWords(item.current));
-  if (op.visibility && op.visibility !== 'public' && open.length) return plural(open.length, 'file') + (open.length === 1 ? ' is' : ' are') + ' still public';
+  if (op.visibility && op.visibility !== 'public' && open.length) return plural(open.length, 'file') + (open.length === 1 ? ' is' : ' are') + tr(' still public');
   const state = left[0].state;
-  if (state.startsWith('Still ') && left.every((item) => item.state === state)) return plural(left.length, 'file') + (left.length === 1 ? ' is still ' : ' are still ') + state.slice(6);
-  return plural(left.length, 'file') + ' did not change';
+  if (state.startsWith('Still ') && left.every((item) => item.state === state)) return plural(left.length, 'file') + (left.length === 1 ? tr(' is still ') : tr(' are still ')) + state.slice(6);
+  return plural(left.length, 'file') + tr(' did not change');
 }
 function reportRow(item) {
   const a = item.current || item.a;
-  const next = item.unknown || item.hint === '' ? '' : item.retry ? 'You can try this one again.'
-    : item.current ? 'Look at it before you change it again. <a href="#a/' + encodeURIComponent(item.a.slug) + '" data-close>Open file</a>'
-      : item.state === 'In Trash' || item.state === 'Still in Trash' ? '<a href="#trash" data-close>Open Trash</a>' : '';
+  const next = item.unknown || item.hint === '' ? '' : item.retry ? tr('You can try this one again.')
+    : item.current ? `${esc(tr("Look at it before you change it again."))} <a href="#a/` + encodeURIComponent(item.a.slug) + `" data-close>${esc(tr("Open file"))}</a>`
+      : item.state === 'In Trash' || item.state === 'Still in Trash' ? `<a href="#trash" data-close>${esc(tr("Open Trash"))}</a>` : '';
   return `<li><b dir="auto">${esc(labelOf(a))}</b><code>${esc(fileName(a))}</code><p><span class="batch-state">${esc(item.state)}.</span> ${esc(item.why || '')}</p>${next ? `<p class="hint">${next}</p>` : ''}</li>`;
 }
 function reportChanges(left, changed, undoable, op) {
@@ -214,14 +214,14 @@ function reportChanges(left, changed, undoable, op) {
   const unknown = left.some((item) => item.unknown);
   const retry = left.filter((item) => item.retry).length;
   $('batchTitle').textContent = reportTitle(left, op);
-  $('batchSum').textContent = op.rename ? 'Rename the project again to move what is left.'
-    : [changed ? plural(changed, 'file') + ' changed, ' + left.length + ' did not.' : 'Nothing changed.', unknown ? 'The server did not answer, so it is not known how these are.' : ''].filter(Boolean).join(' ');
+  $('batchSum').textContent = op.rename ? tr('Rename the project again to move what is left.')
+    : [changed ? plural(changed, 'file') + tr(' changed, ') + left.length + tr(' did not.') : tr('Nothing changed.'), unknown ? tr('The server did not answer, so it is not known how these are.') : ''].filter(Boolean).join(' ');
   $('batchList').innerHTML = left.map((item) => reportRow(op.rename ? { ...item, hint: '' } : item)).join('');
   $('batchList').scrollTop = 0;
   undo.hidden = !undoable;
-  undo.textContent = 'Undo the ' + (undoable === 1 ? 'one change' : undoable);
+  undo.textContent = tr('Undo the ') + (undoable === 1 ? 'one change' : undoable);
   again.hidden = !unknown && !retry;
-  again.textContent = unknown ? 'Check again' : retry === left.length ? 'Try again' : 'Try ' + retry + ' again';
+  again.textContent = unknown ? tr('Check again') : retry === left.length ? tr('Try again') : tr('Try ') + retry + ' again';
   again.className = 'btn ' + (op.remove && !unknown ? 'btn-danger solid' : 'btn-blue');
   undo.onclick = () => d.close('undo');
   again.onclick = () => d.close('retry');
@@ -233,8 +233,8 @@ function reportChanges(left, changed, undoable, op) {
 // A project rename that stopped: the files still in the old one.
 function reportStopped(left, from, r) {
   // The one refusal without a code here: files kept arriving in the old project.
-  const why = r.status === 409 && !r.data.code ? 'Files were still arriving there while it was renamed.' : whyNot(r);
-  const rows = left.map((a) => ({ a, current: a, done: false, retry: false, unknown: false, state: 'Still in ' + pathLabel(a.project), why }));
+  const why = r.status === 409 && !r.data.code ? tr('Files were still arriving there while it was renamed.') : whyNot(r);
+  const rows = left.map((a) => ({ a, current: a, done: false, retry: false, unknown: false, state: tr('Still in ') + pathLabel(a.project), why }));
   reportChanges(rows, 0, 0, { rename: true });
 }
 
@@ -285,12 +285,12 @@ function changeMany(list, op) {
 // that two never read the same.
 // ---------------------------------------------------------------------------------------------
 const PINNABLE = new Set(['html', 'jsx', 'tsx', 'md', 'bpmn', 'pdf', 'image']);
-const pinDayFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
-const pinTimeFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-const pinSecondFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const pinDayFmt = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'short' });
+const pinTimeFmt = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const pinSecondFmt = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 function pinLabel(pin, all = []) {
   if (pin.name) return pin.name;
-  const made = (p, format) => 'Version of ' + pinDayFmt.format(new Date(p.savedAt)) + ', link made ' + format.format(new Date(p.createdAt));
+  const made = (p, format) => tr('Version of ') + pinDayFmt.format(new Date(p.savedAt)) + tr(', link made ') + format.format(new Date(p.createdAt));
   const unnamed = all.filter((p) => !p.name);
   const short = made(pin, pinTimeFmt);
   if (!unnamed.some((p) => p.id !== pin.id && made(p, pinTimeFmt) === short)) return short;
@@ -300,24 +300,24 @@ function pinLabel(pin, all = []) {
 }
 // The same, inside a sentence. A name is quoted, and questions add when its link was made.
 function pinCalled(pin, all, when) {
-  if (!pin.name) return 'the link for the version of ' + pinDayFmt.format(new Date(pin.savedAt)) + ' made ' + pinTimeFmt.format(new Date(pin.createdAt));
+  if (!pin.name) return tr('the link for the version of ') + pinDayFmt.format(new Date(pin.savedAt)) + ' made ' + pinTimeFmt.format(new Date(pin.createdAt));
   return '“' + pin.name + '”' + (when ? ' (made ' + pinTimeFmt.format(new Date(pin.createdAt)) + ')' : '');
 }
 // A link that takes answers is a review link, one that only shows is a saved copy.
 function copiesNoun(pins, n = pins.length) {
   const reviews = pins.filter((p) => p.feedback).length;
-  if (reviews && reviews < pins.length) return 'review links and saved copies';
-  if (reviews) return n === 1 ? 'review link' : 'review links';
+  if (reviews && reviews < pins.length) return tr('review links and saved copies');
+  if (reviews) return n === 1 ? tr('review link') : tr('review links');
   return n === 1 ? 'saved copy' : 'saved copies';
 }
 function pinsCalled(pins, all = pins) {
   // A copy without a name goes by when its link was made, to the second where the minute is not enough.
   const madeAt = (p) => (all.some((o) => o.id !== p.id && !o.name && pinTimeFmt.format(new Date(o.createdAt)) === pinTimeFmt.format(new Date(p.createdAt))) ? pinSecondFmt : pinTimeFmt).format(new Date(p.createdAt));
-  const names = pins.slice(0, 3).map((p) => (p.name ? '“' + p.name + '”' : (pins.length === 1 ? 'made ' : 'the one made ') + madeAt(p)));
+  const names = pins.slice(0, 3).map((p) => (p.name ? '“' + p.name + '”' : (pins.length === 1 ? 'made ' : tr('the one made ')) + madeAt(p)));
   const rest = pins.length - names.length;
-  if (rest) names.push(rest + ' more');
+  if (rest) names.push(rest + tr(' more'));
   const last = names.pop();
-  return 'the ' + copiesNoun(pins) + ' ' + (names.length ? names.join(', ') + ' and ' + last : last);
+  return 'the ' + copiesNoun(pins) + ' ' + (names.length ? names.join(', ') + tr(' and ') + last : last);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -341,18 +341,18 @@ async function withPins(list) {
 // A new password leaves review links and saved copies open. `pins` is what there is, or null while
 // that is not known. Nothing to say when there are none.
 function pinsSkipPassword(pins) {
-  if (pins === null) return 'Review links and saved copies open without the password.';
+  if (pins === null) return tr('Review links and saved copies open without the password.');
   const n = pins.length;
   if (!n) return '';
-  return 'Live links will ask for the password. Your ' + (n === 1 ? '' : n + ' ') + copiesNoun(pins) + ' will still open without it.';
+  return tr('Live links will ask for the password. Your ') + (n === 1 ? '' : n + ' ') + copiesNoun(pins) + tr(' will still open without it.');
 }
 // What closing a link cannot take back. Said before a link is changed or closed.
-const MAY_STILL = (what = 'the file') => 'Someone who already opened ' + what + ' may still see it or have a copy.';
+const MAY_STILL = (what = tr('the file')) => tr('Someone who already opened ') + what + tr(' may still see it or have a copy.');
 async function pinsMayEnd(list, title, okText, after) {
   const { files, pins } = await withPins(list);
   if (!files) return true;
-  const who = list.length === 1 ? 'This ends ' + pinsCalled(pins) + '.' : 'This ends ' + pinsCalled(pins) + ' of ' + (files === 1 ? 'one of these files.' : files + ' of these files.');
-  return confirmDlg(title, who + ' ' + after + ' and ' + (pins.length === 1 ? 'it comes' : 'they come') + ' back. ' + MAY_STILL(), okText, true);
+  const who = list.length === 1 ? tr('This ends ') + pinsCalled(pins) + '.' : tr('This ends ') + pinsCalled(pins) + tr(' of ') + (files === 1 ? tr('one of these files.') : files + tr(' of these files.'));
+  return confirmDlg(title, who + ' ' + after + tr(' and ') + (pins.length === 1 ? 'it comes' : 'they come') + ' back. ' + MAY_STILL(), okText, true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -361,13 +361,13 @@ async function pinsMayEnd(list, title, okText, after) {
 const hadPrivate = (list) => list.some((a) => a.visibility === 'private');
 
 async function trashFiles(list) {
-  if (!list.length || !(await pinsMayEnd(list, 'Move ' + fileNames(list) + ' to Trash?', 'Move to Trash', 'Undo it within 10 minutes'))) return false;
+  if (!list.length || !(await pinsMayEnd(list, tr('Move ') + fileNames(list) + tr(' to Trash?'), tr('Move to Trash'), tr('Undo it within 10 minutes')))) return false;
   const restorePlace = keepPlace(list.map((a) => a.slug));
   const leaving = S.route.name === 'file' && list.some((a) => a.slug === S.route.slug) ? list[0] : null;
   const ok = await changeMany(list, {
     trash: true,
-    doing: 'Moving ' + plural(list.length, 'file') + ' to Trash',
-    message: (done) => 'Moved ' + fileNames(done) + ' to Trash.' + (hadPrivate(done) || done.some((a) => a.pinsHeld) ? ' Undo within 10 minutes keeps the links you sent.' : ''),
+    doing: tr('Moving ') + plural(list.length, 'file') + tr(' to Trash'),
+    message: (done) => tr('Moved ') + fileNames(done) + tr(' to Trash.') + (hadPrivate(done) || done.some((a) => a.pinsHeld) ? tr(' Undo within 10 minutes keeps the links you sent.') : ''),
     undo: (done) => restoreFiles(done, true),
   });
   for (const a of list) if (!bySlug(a.slug)) S.sel.delete(a.slug);
@@ -381,7 +381,7 @@ async function restoreFiles(list, keep) {
   const ok = await changeMany(list, {
     restore: true,
     keep,
-    doing: 'Restoring ' + plural(list.length, 'file'),
+    doing: tr('Restoring ') + plural(list.length, 'file'),
     message: (done) => restoredWords(done),
   });
   if (S.route.name === 'trash') await loadTrash();
@@ -391,10 +391,10 @@ async function restoreFiles(list, keep) {
 // Says what came back. When private links are dead, a new one is one press away.
 function restoredWords(done) {
   const dead = done.filter((a) => a.visibility === 'private' && !a.linksRestored);
-  if (!dead.length) return 'Restored ' + fileNames(done) + '.' + (done.some((a) => a.linksRestored && a.visibility === 'private') ? ' The links you sent work again.' : '');
-  const words = 'Restored ' + fileNames(done) + '. Private links you sent before stay dead.';
-  if (done.length > 1) return words + ' Copy new ones from each file.';
-  readyToast(words, 'Copy new link', () => { const live = bySlug(done[0].slug); if (live) copyLink(live); });
+  if (!dead.length) return tr('Restored ') + fileNames(done) + '.' + (done.some((a) => a.linksRestored && a.visibility === 'private') ? tr(' The links you sent work again.') : '');
+  const words = tr('Restored ') + fileNames(done) + tr('. Private links you sent before stay dead.');
+  if (done.length > 1) return words + tr(' Copy new ones from each file.');
+  readyToast(words, tr('Copy new link'), () => { const live = bySlug(done[0].slug); if (live) copyLink(live); });
   return '';
 }
 
@@ -408,16 +408,16 @@ function sharedNote(el, text) {
 // told: the screen that picked the project has said the sentence about a shared one already.
 async function moveFiles(slugs, to, opts) {
   const list = slugs.map(bySlug).filter((a) => a && (a.project || '') !== to);
-  if (!list.length) return toast('Already in ' + pathLabel(to) + '.');
-  if (!(opts && opts.told) && widens(list, to) && !(await confirmDlg('Move into a shared project?', widens(list, to), 'Move'))) return false;
+  if (!list.length) return toast(tr('Already in ') + pathLabel(to) + '.');
+  if (!(opts && opts.told) && widens(list, to) && !(await confirmDlg(tr('Move into a shared project?'), widens(list, to), tr('Move')))) return false;
   const before = new Map(list.map((a) => [a.slug, a.project || '']));
   // A file that moves out of the view takes the focus with it, so the next one gets it.
   const restorePlace = keepPlace(list.map((a) => a.slug));
   const ok = await changeMany(list, {
     patch: () => ({ project: to }),
-    doing: 'Moving ' + plural(list.length, 'file') + ' to ' + pathLabel(to),
-    message: (done) => 'Moved ' + fileNames(done) + ' to ' + pathLabel(to) + '.',
-    undo: (done) => changeMany(done, { patch: (a) => ({ project: before.get(a.slug) }), doing: 'Moving ' + plural(done.length, 'file') + ' back', message: 'Moved back.' }),
+    doing: tr('Moving ') + plural(list.length, 'file') + ' to ' + pathLabel(to),
+    message: (done) => tr('Moved ') + fileNames(done) + ' to ' + pathLabel(to) + '.',
+    undo: (done) => changeMany(done, { patch: (a) => ({ project: before.get(a.slug) }), doing: tr('Moving ') + plural(done.length, 'file') + ' back', message: tr('Moved back.') }),
   });
   restorePlace();
   return ok;
@@ -425,14 +425,14 @@ async function moveFiles(slugs, to, opts) {
 
 function tagFiles(list, tag) {
   const adding = list.filter((a) => !(a.tags || []).includes(tag));
-  if (!adding.length) return toast(list.length === 1 ? 'It already has the tag “' + tag + '”.' : 'They all have the tag “' + tag + '” already.');
+  if (!adding.length) return toast(list.length === 1 ? tr('It already has the tag “') + tag + '”.' : tr('They all have the tag “') + tag + tr('” already.'));
   const before = new Map(adding.map((a) => [a.slug, a.tags || []]));
   return changeMany(adding, {
     tag,
     patch: (a) => ({ tags: [...(a.tags || []), tag] }),
-    doing: 'Tagging ' + plural(adding.length, 'file'),
-    message: (done) => 'Added the tag “' + tag + '” to ' + fileNames(done) + '.',
-    undo: (done) => changeMany(done, { patch: (a) => ({ tags: before.get(a.slug) }), doing: 'Removing the tag', message: 'Removed the tag “' + tag + '”.' }),
+    doing: tr('Tagging ') + plural(adding.length, 'file'),
+    message: (done) => tr('Added the tag “') + tag + tr('” to ') + fileNames(done) + '.',
+    undo: (done) => changeMany(done, { patch: (a) => ({ tags: before.get(a.slug) }), doing: tr('Removing the tag'), message: tr('Removed the tag “') + tag + '”.' }),
   });
 }
 
@@ -440,13 +440,13 @@ function tagFiles(list, tag) {
 // cannot be read back. Opening them to everyone always has one.
 async function changeAccess(list, visibility, password) {
   const before = new Map(list.map((a) => [a.slug, a.visibility || 'public']));
-  const words = { private: 'private', password: 'protected with a password', public: 'public' }[visibility];
+  const words = { private: 'private', password: tr('protected with a password'), public: 'public' }[visibility];
   return changeMany(list, {
     visibility,
     patch: () => (password ? { visibility, password } : { visibility }),
-    doing: 'Making ' + plural(list.length, 'file') + ' ' + words,
-    message: (done) => fileNames(done) + (done.length === 1 ? ' is' : ' are') + ' now ' + words + '.'
-      + (visibility === 'private' && done.some((a) => before.get(a.slug) === 'public') ? ' Links you sent before do not open any more. Copy ' + (done.length === 1 ? 'a new one.' : 'new ones.') : ''),
+    doing: tr('Making ') + plural(list.length, 'file') + ' ' + words,
+    message: (done) => fileNames(done) + (done.length === 1 ? ' is' : ' are') + tr(' now ') + words + '.'
+      + (visibility === 'private' && done.some((a) => before.get(a.slug) === 'public') ? tr(' Links you sent before do not open any more. Copy ') + (done.length === 1 ? tr('a new one.') : tr('new ones.')) : ''),
     canUndo: (done) => visibility === 'public' || done.every((a) => before.get(a.slug) === 'public'),
     undoable: (done) => (visibility === 'public' ? done.filter((a) => before.get(a.slug) !== 'public') : done),
     undo: (done) => (visibility === 'public' ? closeAgain(done, before) : changeAccess(done, 'public')),
@@ -459,55 +459,55 @@ function closeAgain(list, before) {
   return changeMany(list, {
     visibility: 'private',
     patch: (a) => ({ visibility: 'private', ...(before.get(a.slug) === 'private' && { undo: true }) }),
-    doing: 'Making ' + plural(list.length, 'file') + ' private',
+    doing: tr('Making ') + plural(list.length, 'file') + ' private',
     message: (done) => {
       const back = done.filter((a) => a.linksRestored).length;
-      const links = back === done.length ? ' The links you sent work again.'
-        : (back ? ' The links you sent for ' + plural(back, 'file') + ' work again.' : '') + ' Links you sent before do not open. Copy new ones.';
-      return fileNames(done) + (done.length === 1 ? ' is' : ' are') + ' private again.' + links + (had ? ' ' + plural(had, 'file') + ' had a password, so set it again.' : '');
+      const links = back === done.length ? tr(' The links you sent work again.')
+        : (back ? tr(' The links you sent for ') + plural(back, 'file') + tr(' work again.') : '') + tr(' Links you sent before do not open. Copy new ones.');
+      return fileNames(done) + (done.length === 1 ? ' is' : ' are') + tr(' private again.') + links + (had ? ' ' + plural(had, 'file') + tr(' had a password, so set it again.') : '');
     },
   });
 }
 // Asked before a private file is made public, by every place that can do it.
-const publicAgain = (list) => ' Private links you sent keep working while ' + (list.length === 1 ? 'it is' : 'they are') + ' public. If you make ' + (list.length === 1 ? 'it' : 'them') + ' private again, they stop.';
+const publicAgain = (list) => tr(' Private links you sent keep working while ') + (list.length === 1 ? tr('it is') : 'they are') + ' public. If you make ' + (list.length === 1 ? 'it' : 'them') + tr(' private again, they stop.');
 async function askAccess(list) {
   const v = await ask({
-    title: 'Who can open ' + fileNames(list) + '?', okText: 'Change access', choices: [
-      { value: 'private', label: 'Private', desc: 'Anyone with the private link, also if it is forwarded. ' + (S.cfg && S.cfg.linkDays ? 'Each link lasts ' + plural(Math.round(S.cfg.linkDays), 'day') + '.' : 'Links have no end.') },
-      { value: 'password', label: 'Password', desc: 'Anyone with the address and one shared password.' },
-      { value: 'public', label: 'Public', desc: 'Anyone with the address. Never listed or indexed.' },
+    title: tr('Who can open ') + fileNames(list) + '?', okText: tr('Change access'), choices: [
+      { value: 'private', label: tr('Private'), desc: tr('Anyone with the private link, also if it is forwarded. ') + (S.cfg && S.cfg.linkDays ? tr('Each link lasts ') + plural(Math.round(S.cfg.linkDays), 'day') + '.' : tr('Links have no end.')) },
+      { value: 'password', label: tr('Password'), desc: tr('Anyone with the address and one shared password.') },
+      { value: 'public', label: tr('Public'), desc: tr('Anyone with the address. Never listed or indexed.') },
     ],
   });
   if (!v) return false;
   let password;
   if (v === 'password') {
     const { pins, missed } = await withPins(list);
-    password = await ask({ title: 'Set one password for ' + fileNames(list), body: pinsSkipPassword(missed ? null : pins) || undefined, input: { label: 'Password', type: 'password', autocomplete: 'new-password' }, okText: 'Protect', validate: (x) => (x ? '' : 'Type a password first.') });
+    password = await ask({ title: tr('Set one password for ') + fileNames(list), body: pinsSkipPassword(missed ? null : pins) || undefined, input: { label: tr('Password'), type: 'password', autocomplete: 'new-password' }, okText: tr('Protect'), validate: (x) => (x ? '' : tr('Type a password first.')) });
     if (!password) return false;
   }
-  if (v === 'public' && list.some(gated) && !(await confirmDlg('Make ' + fileNames(list) + ' public?', 'Anyone with the address can open ' + (list.length === 1 ? 'it' : 'them') + '.' + (hadPrivate(list) ? publicAgain(list) : ''), 'Make public'))) return false;
+  if (v === 'public' && list.some(gated) && !(await confirmDlg(tr('Make ') + fileNames(list) + tr(' public?'), tr('Anyone with the address can open ') + (list.length === 1 ? 'it' : 'them') + '.' + (hadPrivate(list) ? publicAgain(list) : ''), tr('Make public')))) return false;
   return changeAccess(list, v, password);
 }
 
 async function turnOff(list) {
   const on = list.filter((a) => !a.disabled);
-  if (!on.length) return toast(list.length === 1 ? 'It is turned off already.' : 'They are all turned off already.');
-  if (!(await pinsMayEnd(on, 'Turn off ' + fileNames(on) + '?', 'Turn off', 'Turn it on again within 10 minutes'))) return false;
+  if (!on.length) return toast(list.length === 1 ? tr('It is turned off already.') : tr('They are all turned off already.'));
+  if (!(await pinsMayEnd(on, tr('Turn off ') + fileNames(on) + '?', tr('Turn off'), tr('Turn it on again within 10 minutes')))) return false;
   // The file's own page already says what a turned off link shows.
   const onPage = on.length === 1 && S.route.name === 'file' && S.route.slug === on[0].slug;
   return changeMany(on, {
     patch: () => ({ disabled: true }),
-    doing: 'Turning off ' + plural(on.length, 'file'),
+    doing: tr('Turning off ') + plural(on.length, 'file'),
     message: (done) => {
-      const pins = done.some((a) => a.pinsHeld) ? 'Within 10 minutes your review links and saved copies come back too.' : '';
+      const pins = done.some((a) => a.pinsHeld) ? tr('Within 10 minutes your review links and saved copies come back too.') : '';
       // On the file's page the warning there says it, with the Undo in it.
       if (onPage) {
         FILE.justOff = { slug: done[0].slug, pins };
         repaint();
-        announce(['Turned off.', pins].filter(Boolean).join(' '));
+        announce([tr('Turned off.'), pins].filter(Boolean).join(' '));
         return '';
       }
-      return 'Turned off ' + fileNames(done) + '. ' + (done.length === 1 ? 'Its link does' : 'Their links do') + ' not open until you turn ' + (done.length === 1 ? 'it' : 'them') + ' on.' + (pins && ' ' + pins);
+      return tr('Turned off ') + fileNames(done) + '. ' + (done.length === 1 ? tr('Its link does') : tr('Their links do')) + tr(' not open until you turn ') + (done.length === 1 ? 'it' : 'them') + ' on.' + (pins && ' ' + pins);
     },
     undo: (done) => turnOn(done),
   });
@@ -516,8 +516,8 @@ function turnOn(list) {
   FILE.justOff = null;
   return changeMany(list, {
     patch: () => ({ disabled: false }),
-    doing: 'Turning on ' + plural(list.length, 'file'),
-    message: (done) => 'Turned on ' + fileNames(done) + '.' + (done.some((a) => a.pinsRestored) ? ' The review links and saved copies work again.' : ''),
+    doing: tr('Turning on ') + plural(list.length, 'file'),
+    message: (done) => tr('Turned on ') + fileNames(done) + '.' + (done.some((a) => a.pinsRestored) ? tr(' The review links and saved copies work again.') : ''),
   });
 }
 
@@ -545,13 +545,13 @@ function deleteLater(list) {
     list = delBatch.list.concat(list);
   }
   const batch = { list };
-  batch.row = undoToast(fileNames(list) + ' will be deleted.', () => {
+  batch.row = undoToast(fileNames(list) + tr(' will be deleted.'), () => {
     if (delBatch === batch) delBatch = null;
     for (const a of batch.list) { S.pendingDeletes.delete(a.slug); if (!bySlug(a.slug)) S.items.push(a); }
     deriveProjects();
     renderAll();
     focusCameBack(batch.list);
-    toast('Kept ' + fileNames(batch.list) + '.');
+    toast(tr('Kept ') + fileNames(batch.list) + '.');
   }, { onLapse: () => { if (delBatch === batch) delBatch = null; sendDeletes(batch.list); } });
   delBatch = batch;
   return batch.row;

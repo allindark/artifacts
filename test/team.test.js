@@ -72,6 +72,19 @@ test('team accounts cannot reuse another owner’s login, session, key or privat
   };
   const alice = await enter('alice', 1);
   const bob = await enter('bobby', 3);
+  const language = async (n, headers) => (await fetch(base(n), {
+    headers: { ...headers, 'Accept-Language': 'fr, ru-RU;q=0.9, en;q=0.5' },
+  })).headers.get('content-language');
+  const choose = (headers, language) => fetch(base(1) + '/api/profile/language', {
+    method: 'PUT', headers, body: JSON.stringify({ language }),
+  });
+  assert.equal((await choose(bob, 'en')).status, 401);
+  assert.equal((await choose({ ...alice, 'X-Artifacts-Csrf': '' }, 'en')).status, 401);
+  assert.equal((await choose(alice, '../en')).status, 400);
+  assert.equal((await choose(alice, 'en')).status, 200);
+  assert.equal(await language(1, alice), 'en');
+  assert.equal(await language(3, bob), 'ru');
+  assert.equal(await language(1, {}), 'ru');
   const list = (n, headers) => fetch(base(n) + '/api/artifacts', { headers });
   const write = (n, headers, route, data) => fetch(base(n) + route, { method: 'POST', headers, body: JSON.stringify(data) });
   const { key } = await (await write(1, alice, '/api/keys', { name: 'alice-api' })).json();
@@ -97,5 +110,9 @@ test('team accounts cannot reuse another owner’s login, session, key or privat
   assert.equal((await list(3, bob)).status, 200);
   await manage('enable');
   assert.equal((await list(1, alice)).status, 401);
+  const again = await enter('alice', 1);
+  assert.equal(await language(1, again), 'en');
+  assert.equal((await choose(again, 'auto')).status, 200);
+  assert.equal(await language(1, again), 'ru');
   assert.match(await (await list(1, bearer)).text(), /Alice draft/);
 });

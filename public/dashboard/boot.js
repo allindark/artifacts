@@ -33,9 +33,9 @@ function showLock(msg) {
   hideDrafts();
   $('lockRetry').hidden = true;
   $('lockForm').hidden = $('lockFoot').hidden = false;
-  document.title = (SETUP ? 'Set up' : 'Sign in') + ' · ' + PRODUCT;
-  $('lockTitle').textContent = SETUP ? 'Set up ' + PRODUCT : 'Sign in';
-  $('lockSub').textContent = SETUP ? 'Create the admin account for this server.' : 'Your files, links and keys live on this server.';
+  document.title = (SETUP ? tr('Set up') : tr('Sign in')) + ' · ' + PRODUCT;
+  $('lockTitle').textContent = SETUP ? tr('Set up ') + PRODUCT : tr('Sign in');
+  $('lockSub').textContent = SETUP ? tr('Create the admin account for this server.') : tr('Your files, links and keys live on this server.');
   $('lockOwn').hidden = !SETUP;
   $('lockUserHint').hidden = !SETUP;
   $('lockPassHint').hidden = !SETUP;
@@ -47,8 +47,8 @@ function showLock(msg) {
   $('lockShowRow').hidden = !SETUP;
   $('lockShow').checked = false;
   $('lockPass').type = 'password';
-  $('lockSubmit').textContent = SETUP ? 'Create account' : 'Sign in';
-  $('lockSubmit').dataset.busy = SETUP ? 'Creating…' : 'Signing in…';
+  $('lockSubmit').textContent = SETUP ? tr('Create account') : tr('Sign in');
+  $('lockSubmit').dataset.busy = SETUP ? tr('Creating…') : tr('Signing in…');
   $('lockPass').setAttribute('autocomplete', SETUP ? 'new-password' : 'current-password');
   $('lockPass').value = '';
   $('lockError').textContent = msg || '';
@@ -62,9 +62,9 @@ function showLock(msg) {
     $('lockLink').hidden = !host;
     if (host) {
       $('lockLink').href = ELSEWHERE.url;
-      $('lockLink').textContent = 'Go to ' + host;
+      $('lockLink').textContent = tr('Go to ') + host;
     }
-    $('lockSub').textContent = (msg ? 'Your sign-in ended. ' : '') + (host ? 'Your account at ' + host + ' opens this dashboard' : 'Your account opens this dashboard') + (msg ? ' again.' : '.');
+    $('lockSub').textContent = (msg ? tr('Your sign-in ended. ') : '') + (host ? tr('Your account at ') + host + tr(' opens this dashboard') : tr('Your account opens this dashboard')) + (msg ? ' again.' : '.');
     setTimeout(() => (ELSEWHERE.url ? $('lockLink') : $('lockTitle')).focus(), 30);
     return;
   }
@@ -73,7 +73,7 @@ function showLock(msg) {
 function sessionLost() {
   if (document.body.dataset.state !== 'app') return;
   SETUP = false;
-  showLock('Your session ended. Sign in again to carry on.');
+  showLock(tr('Your session ended. Sign in again to carry on.'));
 }
 $('lockShow').addEventListener('change', () => { $('lockPass').type = $('lockShow').checked ? 'text' : 'password'; });
 $('lockShow').addEventListener('change', () => { $('lockPass').type = $('lockShow').checked ? 'text' : 'password'; });
@@ -81,9 +81,9 @@ function shakeLock() { const c = $('lockCard'); c.classList.remove('shake'); voi
 guardSubmit($('lockForm'), async () => {
   const username = $('lockUser').value.trim(), password = $('lockPass').value;
   $('lockError').textContent = '';
-  if (!username || !password) { $('lockError').textContent = 'Enter your username and password.'; shakeLock(); return (username ? $('lockPass') : $('lockUser')).focus(); }
-  if (SETUP && !/^[a-zA-Z0-9._-]{3,32}$/.test(username)) { $('lockError').textContent = 'Usernames are 3 to 32 letters, numbers, dots, dashes or underscores.'; return $('lockUser').focus(); }
-  if (SETUP && password.length < 8) { $('lockError').textContent = 'The password needs at least 8 characters.'; return $('lockPass').focus(); }
+  if (!username || !password) { $('lockError').textContent = tr('Enter your username and password.'); shakeLock(); return (username ? $('lockPass') : $('lockUser')).focus(); }
+  if (SETUP && !/^[a-zA-Z0-9._-]{3,32}$/.test(username)) { $('lockError').textContent = tr('Usernames are 3 to 32 letters, numbers, dots, dashes or underscores.'); return $('lockUser').focus(); }
+  if (SETUP && password.length < 8) { $('lockError').textContent = tr('The password needs at least 8 characters.'); return $('lockPass').focus(); }
   let res = null, d = {};
   try {
     res = await fetch(SETUP ? '/api/auth/setup' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }), signal: AbortSignal.timeout(30000) });
@@ -92,7 +92,7 @@ guardSubmit($('lockForm'), async () => {
   // No answer, or one that was cut off: the token in it never arrived.
   if (!res || (res.ok && !d.csrf)) { $('lockError').textContent = NO_CONNECTION; return shakeLock(); }
   if (!res.ok) {
-    $('lockError').textContent = res.status === 401 ? 'That username and password do not match.' : res.status === 429 ? 'Too many tries. Wait a few minutes, then try again.' : res.status >= 500 ? 'The server could not sign you in. Try again in a moment.' : (d.error || 'Sign in failed.');
+    $('lockError').textContent = res.status === 401 ? tr('That username and password do not match.') : res.status === 429 ? tr('Too many tries. Wait a few minutes, then try again.') : res.status >= 500 ? tr('The server could not sign you in. Try again in a moment.') : (d.error || tr('Sign in failed.'));
     shakeLock();
     return $('lockPass').focus();
   }
@@ -102,6 +102,7 @@ guardSubmit($('lockForm'), async () => {
   S.user = d.username || username;
   store.set('dk-user', S.user);
   SETUP = false;
+  if (d.language && (d.language !== uiLanguage || d.preference !== 'auto')) return location.reload();
   showApp();
 });
 
@@ -109,8 +110,8 @@ async function showApp() {
   document.body.dataset.state = 'app';
   $('whoName').textContent = S.user;
   $('whoAv').textContent = $('whoAv2').textContent = (S.user || 'a').slice(0, 1);
-  $('whoBtn').setAttribute('aria-label', 'Account menu, ' + S.user);
-  $('whoBtn2').setAttribute('aria-label', 'Account menu, ' + S.user);
+  $('whoBtn').setAttribute('aria-label', tr('Account menu, ') + S.user);
+  $('whoBtn2').setAttribute('aria-label', tr('Account menu, ') + S.user);
   $('whoHost').textContent = hostOf();
   S.loaded = false;
   S.loadError = '';
@@ -140,8 +141,8 @@ function laterFonts() {
 function showUnreachable(answered) {
   showLock();
   document.title = PRODUCT;
-  $('lockTitle').textContent = 'Could not reach your dashboard';
-  $('lockSub').textContent = answered ? 'The server answered with an error. Nothing was changed.' : NO_CONNECTION;
+  $('lockTitle').textContent = tr('Could not reach your dashboard');
+  $('lockSub').textContent = answered ? tr('The server answered with an error. Nothing was changed.') : NO_CONNECTION;
   $('lockArt').hidden = $('lockOwn').hidden = $('lockForm').hidden = $('lockLink').hidden = $('lockFoot').hidden = true;
   $('lockRetry').hidden = false;
   tryByItself();
@@ -175,7 +176,7 @@ async function checkSession() {
   if (typeof s?.authenticated !== 'boolean') return showUnreachable(!!res && !res.ok);
   ELSEWHERE = s.signInElsewhere || null;
   if (ELSEWHERE) {
-    S.user = s.username || 'Owner';
+    S.user = s.username || tr('Owner');
     $('pwForm').hidden = true;
   }
   // Signed in but holding no token (the page came from a cache or a frame) counts as signed
@@ -187,7 +188,7 @@ async function checkSession() {
   showLock(note);
 }
 async function tryAgain() {
-  const done = busy($('lockRetry'), 'Trying…');
+  const done = busy($('lockRetry'), tr('Trying…'));
   await checkSession();
   done();
 }

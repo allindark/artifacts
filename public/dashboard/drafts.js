@@ -57,8 +57,8 @@ function dropDraft(id) {
   renderDraftBar();
 }
 const changeDraft = (id, more) => { const d = rawDraft(id); if (d) keepDraft(id, { ...d, ...more }); };
-const unkeptSays = (text) => (text.length > 500000 ? 'This text is too large to keep in this tab.' : 'Your browser would not keep a copy of this text.')
-  + ' Copy it before you leave this page.';
+const unkeptSays = (text) => (text.length > 500000 ? tr('This text is too large to keep in this tab.') : tr('Your browser would not keep a copy of this text.'))
+  + tr(' Copy it before you leave this page.');
 
 // The browser asks before the page is left, only while there is text that nothing else holds.
 let guarding = false;
@@ -123,11 +123,11 @@ function sayDraftOnLock() {
   const kept = draftIds().some((id) => rawDraft(id));
   $('lockDraft').hidden = !locked || !(unkept || kept);
   if ($('lockDraft').hidden) return;
-  $('lockDraftSays').textContent = unkept ? (unkept.length > 500000 ? 'Your draft is too large to keep.' : 'Your browser would not keep your draft.') + ' Copy it before you leave this page.'
-    : 'Your draft is kept in this tab.';
+  $('lockDraftSays').textContent = unkept ? (unkept.length > 500000 ? tr('Your draft is too large to keep.') : tr('Your browser would not keep your draft.')) + tr(' Copy it before you leave this page.')
+    : tr('Your draft is kept in this tab.');
   $('lockCopy').hidden = !unkept;
 }
-$('lockCopy').addEventListener('click', () => copyInto($('lockCopy'), [...UNKEPT.values()].join('\n\n'), 'Copy draft'));
+$('lockCopy').addEventListener('click', () => copyInto($('lockCopy'), [...UNKEPT.values()].join('\n\n'), tr('Copy draft')));
 
 // ---- the offer after a sign-in ----
 // Held by a publish that is on the screen with its own "Try again".
@@ -141,15 +141,15 @@ function offerDrafts() {
 function draftWords(d) {
   if (d.kind === 'version') {
     const gone = !draftFile(d) && S.loaded;
-    const what = 'your new version of “' + d.name + '”';
-    if (d.sent) return 'We could not confirm that ' + what + ' was published. Look at the file first.';
-    return what.replace(/^y/, 'Y') + ' wasn’t published.' + (gone ? ' That file is no longer in your library.' : d.fileName && !d.text ? ' Choose ' + d.fileName + ' again.' : '');
+    const what = tr('your new version of “') + d.name + '”';
+    if (d.sent) return tr('We could not confirm that ') + what + tr(' was published. Look at the file first.');
+    return what.replace(/^y/, 'Y') + tr(' wasn’t published.') + (gone ? tr(' That file is no longer in your library.') : d.fileName && !d.text ? tr(' Choose ') + d.fileName + ' again.' : '');
   }
   const files = d.src === 'file' ? d.files || [] : [];
-  const what = d.src === 'link' ? 'your short link' : d.src === 'paste' ? 'your page' + (d.title ? ' “' + d.title + '”' : '')
-    : files.length === 1 ? 'your file ' + files[0] : files.length ? 'your ' + files.length + ' files' : 'your draft';
-  if (d.sent) return 'We could not confirm that ' + what + ' was published. Check your library first.';
-  return what.replace(/^y/, 'Y') + (files.length > 1 ? ' weren’t published. Choose them again.' : ' wasn’t published.' + (files.length ? ' Choose it again.' : ''));
+  const what = d.src === 'link' ? tr('your short link') : d.src === 'paste' ? tr('your page') + (d.title ? ' “' + d.title + '”' : '')
+    : files.length === 1 ? tr('your file ') + files[0] : files.length ? 'your ' + files.length + ' files' : tr('your draft');
+  if (d.sent) return tr('We could not confirm that ') + what + tr(' was published. Check your library first.');
+  return what.replace(/^y/, 'Y') + (files.length > 1 ? tr(' weren’t published. Choose them again.') : tr(' wasn’t published.') + (files.length ? tr(' Choose it again.') : ''));
 }
 let draftShown = '';
 function renderDraftBar() {
@@ -158,11 +158,11 @@ function renderDraftBar() {
   const d = id && readDraft(id);
   const gone = d && d.kind === 'version' && !draftFile(d);
   const typed = d && (d.content || d.text || d.notes || d.target || d.title || d.tags?.length);
-  const second = !d ? '' : gone && !d.text ? 'Nothing typed was kept.'
-    : typed ? 'It is kept in this tab until you publish or discard it.' : 'Only the name is kept in this tab.';
+  const second = !d ? '' : gone && !d.text ? tr('Nothing typed was kept.')
+    : typed ? tr('It is kept in this tab until you publish or discard it.') : tr('Only the name is kept in this tab.');
   const html = !d ? '' : `<div class="banner" data-draft="${esc(id)}">${ic('edit')}
     <div><b>${esc(draftWords(d))}</b><p>${second}</p></div>
-    <div class="acts-row">${gone ? (d.text ? '<button class="btn sm" type="button" data-draft-copy>Copy text</button>' : '') : '<button class="btn sm" type="button" data-draft-resume>Resume draft</button>'}<button class="btn sm" type="button" data-draft-discard>Discard</button></div>
+    <div class="acts-row">${gone ? (d.text ? `<button class="btn sm" type="button" data-draft-copy>${esc(tr("Copy text"))}</button>` : '') : `<button class="btn sm" type="button" data-draft-resume>${esc(tr("Resume draft"))}</button>`}<button class="btn sm" type="button" data-draft-discard>${esc(tr("Discard"))}</button></div>
   </div>`;
   // Redrawn only on a change, so a screen reader is not told the same thing again.
   if (html === draftShown) return;
@@ -173,9 +173,9 @@ $('draftBar').addEventListener('click', async (e) => {
   const id = e.target.closest('[data-draft]')?.dataset.draft;
   const d = id && readDraft(id);
   if (!d) return;
-  if (e.target.closest('[data-draft-copy]')) return copyInto(e.target.closest('button'), d.text, 'Copy text');
+  if (e.target.closest('[data-draft-copy]')) return copyInto(e.target.closest('button'), d.text, tr('Copy text'));
   if (e.target.closest('[data-draft-discard]')) {
-    if (!await confirmDlg('Discard this draft?', 'What you typed is removed from this tab.', 'Discard', true)) return;
+    if (!await confirmDlg(tr('Discard this draft?'), tr('What you typed is removed from this tab.'), tr('Discard'), true)) return;
     dropDraft(id);
     if (NEW.id === id) { NEW.draft = false; resetNew(); }
     ($('draftBar').querySelector('button') || $('main')).focus();

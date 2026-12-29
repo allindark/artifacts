@@ -22,12 +22,12 @@ const endsSoon = (a) => expiring(a) || linkEnding(a);
 function dayWords(at) {
   const midnight = (t) => new Date(t).setHours(0, 0, 0, 0);
   const days = Math.round((midnight(at) - midnight(Date.now())) / DAY);
-  return days <= 0 ? 'today' : days === 1 ? 'tomorrow'
-    : 'on ' + (days < 7 ? new Intl.DateTimeFormat('en', { weekday: 'long' }).format(at) : fmtDate(at));
+  return days <= 0 ? tr('today') : days === 1 ? tr('tomorrow')
+    : tr('on {date}', { date: days < 7 ? new Intl.DateTimeFormat(uiLanguage, { weekday: 'long' }).format(at) : fmtDate(at) });
 }
 
 // Short, for the mark on a card: "Link ends Fri".
-const shortDay = (at) => (dayWords(at) === 'today' ? 'today' : new Intl.DateTimeFormat('en', { weekday: 'short' }).format(at));
+const shortDay = (at) => (dayWords(at) === tr('today') ? tr('today') : new Intl.DateTimeFormat(uiLanguage, { weekday: 'short' }).format(at));
 
 // Arriving at Answers from outside, such as from an email: when one answer waits, its file opens, as the
 // link in the greeting does. Back then shows the answers.
@@ -47,11 +47,11 @@ function syncAnswers() {
   const nav = $('navAnswers');
   nav.hidden = !n && S.route.name !== 'answers';
   $('nAnswers').textContent = n || '';
-  nav.setAttribute('aria-label', n ? 'Answers, ' + n + ' new' : 'Answers');
+  nav.setAttribute('aria-label', n ? tr('Answers, ') + n + ' new' : tr('Answers'));
   // On a phone "Answers" is in the sheet behind Projects, so that button carries the mark.
   const more = qs('.bnav [data-projects]');
   more.classList.toggle('has-answers', !!n);
-  if (n) more.setAttribute('aria-label', 'Projects, ' + plural(n, 'new answer'));
+  if (n) more.setAttribute('aria-label', tr('Projects, ') + plural(n, 'new answer'));
   else more.removeAttribute('aria-label');
   document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\) /, '');
   cheer();
@@ -79,23 +79,23 @@ function cheer() {
     api('POST', fileApi(a, '/feedback/seen'), { cheered: a.answers.at });
   }
   const one = CHEER.files.size === 1 ? [...CHEER.files][0] : null;
-  const who = one && one[1].by ? '\u2068' + one[1].by + '\u2069' : 'Your client';
-  const words = one ? who + ' said yes to ' + one[1].file + '.' : 'Your clients said yes to ' + CHEER.files.size + ' files.';
+  const who = one && one[1].by ? '\u2068' + one[1].by + '\u2069' : tr('Your client');
+  const words = one ? who + tr(' said yes to ') + one[1].file + '.' : tr('Your clients said yes to ') + CHEER.files.size + ' files.';
   let box = qs('.cheer');
   if (!box) {
     box = document.createElement('aside');
     box.className = 'cheer';
-    box.setAttribute('aria-label', 'Good news');
+    box.setAttribute('aria-label', tr('Good news'));
     box.addEventListener('click', (e) => { if (e.target.closest('a, button')) endCheer(); });
     box.addEventListener('keydown', (e) => { if (e.key === 'Escape') endCheer(); });
     placeCheer(box);
   }
-  box.innerHTML = `${flameSvg}<p dir="auto">${esc(words)}<span class="hint">Get a signature if you need one.</span></p>
-    <button class="btn btn-ghost sm ib" type="button" aria-label="Dismiss">${ic('x')}</button>
-    <a class="btn sm" href="${one ? '#a/' + encodeURIComponent(one[0]) : '#answers'}">${one ? 'See the answer' : 'See the answers'}</a>`;
+  box.innerHTML = `${flameSvg}<p dir="auto">${esc(words)}<span class="hint">${esc(tr("Get a signature if you need one."))}</span></p>
+    <button class="btn btn-ghost sm ib" type="button" aria-label="${esc(tr("Dismiss"))}">${ic('x')}</button>
+    <a class="btn sm" href="${one ? '#a/' + encodeURIComponent(one[0]) : '#answers'}">${one ? tr('See the answer') : tr('See the answers')}</a>`;
   // Arrived while its file is open: the answer is on this page already.
   qs('a.btn', box).hidden = !!one && S.route.name === 'file' && S.route.slug === one[0];
-  announce(words + ' Get a signature if you need one.');
+  announce(words + tr(' Get a signature if you need one.'));
 }
 function endCheer() {
   const box = qs('.cheer');
@@ -132,18 +132,18 @@ function noteCopied(url) {
 // link does not have "the same link", so with pinned copies the message does not say it.
 function copyMessageFor(a) {
   const pinned = PINNABLE.has(a.type) ? api('GET', '/api/artifacts/' + encodeURIComponent(a.slug) + '/pins').then((r) => !r.ok || r.data.pins.length > 0) : Promise.resolve(false);
-  const message = pinned.then(async (other) => 'Here is the new version' + (other ? '' : ', same link') + ': ' + (a.visibility === 'private' ? await mintLink(a) : canonicalLink(a)));
+  const message = pinned.then(async (other) => tr('Here is the new version') + (other ? '' : tr(', same link')) + ': ' + (a.visibility === 'private' ? await mintLink(a) : canonicalLink(a)));
   let text = '';
   message.then((t) => { text = t; }, () => {});
   copyText(message).then((ok) => {
     if (ok && text) {
       const here = onlyHere(text);
-      if (here) return toast('Message copied for testing. ' + reachText(here));
+      if (here) return toast(tr('Message copied for testing. ') + reachText(here));
       offerSender();
-      return toast('Message copied.' + (a.visibility === 'password' ? ' Send the password separately.' : ' Paste it to your client.'));
+      return toast(tr('Message copied.') + (a.visibility === 'password' ? tr(' Send the password separately.') : tr(' Paste it to your client.')));
     }
-    if (text) return copyByHand(text, 'Message');
-    message.catch((err) => toast(err.message.replace(/\.?$/, '.') + ' Try again.', { error: true }));
+    if (text) return copyByHand(text, tr('Message'));
+    message.catch((err) => toast(err.message.replace(/\.?$/, '.') + tr(' Try again.'), { error: true }));
   });
 }
 
@@ -159,7 +159,7 @@ function renderSoonPick() {
 $('soonPick').addEventListener('change', (e) => {
   SOON.week = e.target.value === 'week';
   renderLibrary();
-  announce(SOON.week ? 'Showing what ends this week' : 'Showing what ends within 30 days');
+  announce(SOON.week ? tr('Showing what ends this week') : tr('Showing what ends within 30 days'));
 });
 $('startTop').addEventListener('click', (e) => {
   if (e.target.closest('[data-soon]')) SOON.week = true;

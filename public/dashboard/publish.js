@@ -10,21 +10,21 @@ const NEW = { files: [], typeTouched: false, touched: new Set(), tags: makeTagIn
 // id: the record this form is kept under (drafts.js). names: files chosen before a reload, to be chosen again.
 Object.assign(NEW, { id: '', names: [] });
 const VIS_HELP = {
-  private: () => 'Anyone with the link can open it, including people it gets forwarded to. ' + linkLength() + ' To limit who opens it, use a password.',
-  password: () => 'Anyone with the address and the password. Send the password separately.',
-  public: () => 'Anyone with the address. Never listed, and search engines are told not to index it.',
+  private: () => tr('Anyone with the link can open it, including people it gets forwarded to. ') + linkLength() + tr(' To limit who opens it, use a password.'),
+  password: () => tr('Anyone with the address and the password. Send the password separately.'),
+  public: () => tr('Anyone with the address. Never listed, and search engines are told not to index it.'),
 };
 // How long a private link from this server lasts.
 function linkLength() {
-  if ($('expires').value) return 'Links last until the file ends.';
+  if ($('expires').value) return tr('Links last until the file ends.');
   const days = S.cfg && S.cfg.linkDays;
-  return days ? 'Each link lasts ' + plural(Math.round(days), 'day') + '.' : 'Links have no end.';
+  return days ? tr('Each link lasts ') + plural(Math.round(days), 'day') + '.' : tr('Links have no end.');
 }
 // "File ends" is the file's own end. A private file without one says how long each link lasts
 // instead of "Never", and the line under the field says when a link copied today would stop.
 const neverWords = (vis) => {
   const days = S.cfg && S.cfg.linkDays;
-  return vis === 'private' && days ? 'Each link: ' + plural(Math.round(days), 'day') : 'Never';
+  return vis === 'private' && days ? tr('Each link: ') + plural(Math.round(days), 'day') : tr('Never');
 };
 function syncFileEnd() {
   const vis = (qs('input[name=vis]:checked') || {}).value || 'private';
@@ -33,11 +33,11 @@ function syncFileEnd() {
   const ends = day ? Date.parse(endOfDay(day, $('expiresTime').value)) : NaN;
   const key = vis === 'private' ? keyEndsAt({ visibility: 'private', expiresAt: day ? new Date(ends).toISOString() : undefined }) : NaN;
   const at = [key, ends].filter(Number.isFinite);
-  $('expiresSays').textContent = vis === 'private' && at.length ? 'Links you copy today end on ' + endsOn(Math.min(...at)) + '.' : '';
+  $('expiresSays').textContent = vis === 'private' && at.length ? tr('Links you copy today end on ') + endsOn(Math.min(...at)) + '.' : '';
 }
 function projectOptions(sel, current, withNew) {
-  sel.innerHTML = '<option value="">No project</option>' + allPaths().map((p) => `<option value="${esc(p)}">${esc(projectName(p))}</option>`).join('')
-    + (withNew ? '<option value="__new__">New project…</option>' : '');
+  sel.innerHTML = `<option value="">${esc(tr("No project"))}</option>` + allPaths().map((p) => `<option value="${esc(p)}">${esc(projectName(p))}</option>`).join('')
+    + (withNew ? `<option value="__new__">${esc(tr("New project…"))}</option>` : '');
   sel.value = current && S.projects.has(current) ? current : '';
 }
 // The New form's project: an existing one, or a path typed in after "New project…", made when
@@ -64,7 +64,7 @@ function setSrc(v) {
   $('srcFile').hidden = v !== 'file';
   $('srcPaste').hidden = v !== 'paste';
   $('srcLink').hidden = v !== 'link';
-  $('title').placeholder = v === 'file' ? 'From the file' : v === 'link' ? 'e.g. Pricing shortlink' : 'Optional';
+  $('title').placeholder = v === 'file' ? tr('From the file') : v === 'link' ? 'e.g. Pricing shortlink' : tr('Optional');
   // A shortlink is for printing and QR codes, and a private one's key lapses in 30 days, so it
   // starts Public. Any choice the person made stands, and a pasted address never changes access.
   if (!NEW.touched.has('vis') && !NEW.pasted) {
@@ -84,7 +84,7 @@ const srcNow = () => (qs('input[name=src]:checked') || {}).value || 'file';
 function syncVis() {
   const v = (qs('input[name=vis]:checked') || {}).value || 'private';
   $('visHelp').textContent = v === 'private' && srcNow() === 'link'
-    ? 'A private link stops working after a while, so a printed link or QR code would stop too. Pick Public for anything printed.'
+    ? tr('A private link stops working after a while, so a printed link or QR code would stop too. Pick Public for anything printed.')
     : VIS_HELP[v]();
   $('passwordWrap').hidden = v !== 'password';
   tellShared();
@@ -101,8 +101,8 @@ function syncNewFields() {
   const files = goodFiles(), left = NEW.files.length - files.length;
   const multi = src === 'file' && files.length > 1;
   // The button says what the press will do, also when some files stay behind.
-  $('publish').lastChild.textContent = src === 'file' && files.length && left ? 'Publish ' + plural(files.length, 'file') + ', leave out ' + left
-    : multi ? 'Publish ' + files.length + ' files' : 'Publish';
+  $('publish').lastChild.textContent = src === 'file' && files.length && left ? tr('Publish ') + plural(files.length, 'file') + tr(', leave out ') + left
+    : multi ? tr('Publish ') + files.length + ' files' : tr('Publish');
   // A redirect has no page to frame, an app's install page is never framed, and the zip and
   // app endpoints take no frame setting.
   const noFrame = src === 'link' || (src === 'file' && files.some((f) => ['zip', ...APP_TYPES].includes(extOf(f.name))));
@@ -111,7 +111,7 @@ function syncNewFields() {
   $('slug').disabled = multi;
   $('title').disabled = multi;
   $('slugHint').hidden = !multi;
-  $('slugHint').textContent = multi ? 'Each file gets its own link and title from its name.' : '';
+  $('slugHint').textContent = multi ? tr('Each file gets its own link and title from its name.') : '';
 }
 qsa('input[name=src]').forEach((r) => r.addEventListener('change', () => setSrc(r.value)));
 qsa('input[name=vis]').forEach((r) => r.addEventListener('change', () => { NEW.touched.add('vis'); syncVis(); }));
@@ -129,9 +129,9 @@ function offerTypes() {
   const mb = (uploadBytes || 0) / 1048576;
   // A picture is what most people try first, so it is said near the front.
   const names = [...new Set(types.filter((t) => t !== 'image').map((t) => (t === 'tsx' ? TYPES.jsx : TYPES[t] || t)))];
-  if (offers('image')) names.splice(1, 0, 'a picture (PNG, JPG, WebP, GIF)');
+  if (offers('image')) names.splice(1, 0, tr('a picture (PNG, JPG, WebP, GIF)'));
   const said = names.join(', ');
-  $('typeHint').textContent = said.charAt(0).toUpperCase() + said.slice(1) + '.' + (mb ? ' Up to ' + mb + ' MB a file' + (mb <= 7 ? '.' : offers('image') ? ', 7 MB for a PDF or a picture.' : offers('pdf') ? ', 7 MB for a PDF.' : '.') : '');
+  $('typeHint').textContent = said.charAt(0).toUpperCase() + said.slice(1) + '.' + (mb ? tr(' Up to ') + mb + tr(' MB a file') + (mb <= 7 ? '.' : offers('image') ? tr(', 7 MB for a PDF or a picture.') : offers('pdf') ? tr(', 7 MB for a PDF.') : '.') : '');
 }
 // ---- HEIC ----
 // A HEIC photo goes up as a JPEG where the browser can draw it, as Safari can. Elsewhere it stays as it
@@ -185,7 +185,7 @@ async function readyPictures(files) {
     let made = null;
     try {
       made = await asJpeg(file);
-      if (made) made.said = heicHasPlace(new Uint8Array(await file.arrayBuffer())) ? 'Saved as a JPEG. We removed where this photo was taken.' : 'Saved as a JPEG.';
+      if (made) made.said = heicHasPlace(new Uint8Array(await file.arrayBuffer())) ? tr('Saved as a JPEG. We removed where this photo was taken.') : tr('Saved as a JPEG.');
     } catch {} // this browser cannot draw it
     if (!made) file.tried = true;
     ready.push(made || file);
@@ -197,9 +197,9 @@ async function readyPictures(files) {
 // every kind of them, and one with pictures says what to do with the two kinds it does not take.
 function pictureRefusal(file) {
   const ext = extOf(file.name);
-  if (!offers('image')) return /^(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|tiff?)$/.test(ext) && offers('pdf') ? 'Dropkiln can’t publish a picture on its own yet. Save it as a PDF and choose that.' : '';
-  if (ext === 'svg') return 'An SVG can carry scripts, so it is not taken on its own. Put it in a page.';
-  if (ext === 'heic' || ext === 'heif') return 'Save this photo as a JPEG and choose that.';
+  if (!offers('image')) return /^(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|tiff?)$/.test(ext) && offers('pdf') ? tr('Dropkiln can’t publish a picture on its own yet. Save it as a PDF and choose that.') : '';
+  if (ext === 'svg') return tr('An SVG can carry scripts, so it is not taken on its own. Put it in a page.');
+  if (ext === 'heic' || ext === 'heif') return tr('Save this photo as a JPEG and choose that.');
   return '';
 }
 // Why a chosen file cannot go up, in a line that fits beside its name, or ''.
@@ -207,10 +207,10 @@ function whyLeftOut(file) {
   const type = TYPE_BY_EXT[extOf(file.name)];
   const picture = pictureRefusal(file);
   if (picture) return picture;
-  if (!type || !offers(type)) return 'Not a format that can be published. The formats are below.';
-  if (!file.size) return 'This file is empty.';
+  if (!type || !offers(type)) return tr('Not a format that can be published. The formats are below.');
+  if (!file.size) return tr('This file is empty.');
   const max = Math.min(typeMax(type), S.limits.uploadBytes || Infinity);
-  return file.size > max ? mbText(file.size) + ', over the ' + mbText(max) + ' limit.' : '';
+  return file.size > max ? mbText(file.size) + tr(', over the ') + mbText(max) + ' limit.' : '';
 }
 const goodFiles = () => NEW.files.filter((f) => !whyLeftOut(f));
 // One line for each file: what goes up, and what stays behind and why.
@@ -220,7 +220,7 @@ function setPicked(files) {
     // Nothing is chosen until the photo is read, so a press now publishes nothing half done.
     NEW.files = [];
     $('picked').hidden = true;
-    $('pickHint').textContent = 'Reading the photo…';
+    $('pickHint').textContent = tr('Reading the photo…');
     return void readyPictures([...files]).then((ready) => { if (pick === NEW.pick) setPicked(ready); });
   }
   NEW.files = [...files];
@@ -233,7 +233,7 @@ function setPicked(files) {
     const size = f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
     return `<li${why ? ' class="out"' : ''}><span class="nm">${esc(f.name)}</span><span class="sz">${size}</span><button class="btn btn-ghost sm ib" type="button" data-drop-file="${i}" aria-label="Remove ${esc(f.name)}">${ic('x')}</button>${why ? `<span class="why">${esc(why)}</span>` : ''}</li>`;
   }).join('');
-  $('pickHint').textContent = TOUCH ? (NEW.files.length ? 'Choose again to change.' : 'One file or several.') : NEW.files.length ? 'Drop or choose again to change.' : 'Drag files here, or';
+  $('pickHint').textContent = TOUCH ? (NEW.files.length ? tr('Choose again to change.') : tr('One file or several.')) : NEW.files.length ? tr('Drop or choose again to change.') : tr('Drag files here, or');
   if (NEW.files.length) NEW.names = [];
   syncNewFields();
   if ($('dNew').open) keepNew();
@@ -258,13 +258,13 @@ const CHECKS = {
   target: () => ($('target').value.trim() ? badTarget($('target').value.trim()) : ''),
   slug: () => {
     const v = $('slug').value.trim();
-    if (v && !$('slug').disabled && bySlug(v)) return 'Another file’s link already ends like that.';
+    if (v && !$('slug').disabled && bySlug(v)) return tr('Another file’s link already ends like that.');
     if (!v || $('slug').disabled || SLUG_RE.test(v)) return '';
-    return 'Use 3 to 64 lowercase letters, numbers and dashes, for example “' + slugify(v) + '”.';
+    return tr('Use 3 to 64 lowercase letters, numbers and dashes, for example “') + slugify(v) + '”.';
   },
   projectNew: () => ($('project').value === '__new__' && $('projectNew').value.trim() ? pathError(normPath($('projectNew').value)) || '' : ''),
-  expires: () => ($('expires').value && Date.parse(endOfDay($('expires').value, $('expiresTime').value)) <= Date.now() ? 'That has already passed. Pick a later day or time.'
-    : !$('expires').value && $('expiresTime').value ? 'Choose a date for this time, or clear the time.' : ''),
+  expires: () => ($('expires').value && Date.parse(endOfDay($('expires').value, $('expiresTime').value)) <= Date.now() ? tr('That has already passed. Pick a later day or time.')
+    : !$('expires').value && $('expiresTime').value ? tr('Choose a date for this time, or clear the time.') : ''),
   ogImage: () => badCardImage($('ogImage').value.trim()),
 };
 const ERR_OF = { projectNew: 'projectErr' };
@@ -289,7 +289,7 @@ function offerVersion() {
     : src === 'paste' && $('content').value.trim() ? new File([$('content').value], slug + '.' + $('type').value) : null;
   const fits = a && (src === 'link' ? a.type === 'redirect' : file && !wrongFile(a, file));
   $('slugVersion').hidden = !fits;
-  if (fits) $('slugVersion').textContent = 'Send it as a new version of ' + labelOf(a);
+  if (fits) $('slugVersion').textContent = tr('Send it as a new version of ') + labelOf(a);
   NEW.next = fits ? { a, file, to: src === 'link' ? $('target').value.trim() : '' } : null;
 }
 $('slugVersion').addEventListener('click', async () => {
@@ -327,7 +327,7 @@ $('content').addEventListener('input', () => {
   $('linkOffer').hidden = t !== 'redirect';
   if (t === 'redirect') NEW.pasted = true;
   if (NEW.typeTouched) return;
-  $('detected').textContent = !t || t === 'redirect' ? '' : '· looks like ' + (TYPES[t] || t);
+  $('detected').textContent = !t || t === 'redirect' ? '' : tr('· looks like ') + (TYPES[t] || t);
   if (t && t !== 'redirect') $('type').value = t;
 });
 $('linkOfferButton').addEventListener('click', () => {
@@ -346,7 +346,7 @@ $('type').addEventListener('change', () => {
     setSrc('link');
     $('target').focus();
   }
-  else if (isBinary(t) || APP_TYPES.has(t)) { setSrc('file'); $('fileIn').accept = t === 'image' ? PICTURE_ACCEPT.join(',') : '.' + t; $('pickHint').textContent = 'Choose the ' + (t === 'image' ? 'picture' : '.' + t + ' file') + (TOUCH ? '.' : ', or drag it here.'); }
+  else if (isBinary(t) || APP_TYPES.has(t)) { setSrc('file'); $('fileIn').accept = t === 'image' ? PICTURE_ACCEPT.join(',') : '.' + t; $('pickHint').textContent = tr('Choose the ') + (t === 'image' ? 'picture' : '.' + t + ' file') + (TOUCH ? '.' : tr(', or drag it here.')); }
 });
 qsa('[data-preset-for]').forEach((box) => box.addEventListener('click', (e) => {
   const b = e.target.closest('[data-d]');
@@ -354,7 +354,7 @@ qsa('[data-preset-for]').forEach((box) => box.addEventListener('click', (e) => {
   const d = +b.dataset.d;
   const input = $(box.dataset.presetFor);
   input.value = d ? isoDay(d) : '';
-  if (!d && $(box.dataset.presetFor + 'Time')) $(box.dataset.presetFor + 'Time').value = '';
+  if (!d && $(box.dataset.presetFor + tr('Time'))) $(box.dataset.presetFor + tr('Time')).value = '';
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }));
 
@@ -409,8 +409,8 @@ function openNew(opts) {
 }
 $('dNew').addEventListener('closed', () => { NEW.draft = !NEW.sending && (typedSomething() || NEW.names.length > 0); });
 async function offerDraft(opts, kept) {
-  const second = opts.text ? 'Start from clipboard' : opts.files ? 'Start with the new file' : 'Discard it and start new';
-  const way = await askTwo({ title: 'You have an unfinished file', body: 'What you typed last time is still here.', first: 'Resume draft', second });
+  const second = opts.text ? tr('Start from clipboard') : opts.files ? tr('Start with the new file') : tr('Discard it and start new');
+  const way = await askTwo({ title: tr('You have an unfinished file'), body: tr('What you typed last time is still here.'), first: tr('Resume draft'), second });
   if (way === 'first') return kept ? resumeNew(kept) : openNew({});
   if (way !== 'second') return;
   dropDraft(kept || NEW.id);
@@ -439,7 +439,7 @@ function keepNew() {
   if (unkept) $('contentUnkeptSays').textContent = unkeptSays(unkept);
 }
 for (const event of ['input', 'change', 'keyup', 'focusout']) $('newForm').addEventListener(event, keepNew);
-$('contentCopy').addEventListener('click', () => copyInto($('contentCopy'), $('content').value, 'Copy text'));
+$('contentCopy').addEventListener('click', () => copyInto($('contentCopy'), $('content').value, tr('Copy text')));
 // The newest one that no publish on the screen holds.
 function waitingDraft() {
   return draftIds().map((id) => [id, readDraft(id)]).filter(([id, d]) => d?.kind === 'new' && !inRun(id))
@@ -468,7 +468,7 @@ function resumeNew(id) {
   syncVis();
   syncNewFields();
   $('moreOpts').open = !!(d.project || d.tags?.length || d.expires || d.description || d.ogImage);
-  if (NEW.names.length) $('pickHint').textContent = 'Choose ' + (NEW.names.length > 1 ? 'them' : 'it') + ' again: ' + NEW.names.join(', ');
+  if (NEW.names.length) $('pickHint').textContent = tr('Choose ') + (NEW.names.length > 1 ? 'them' : 'it') + ' again: ' + NEW.names.join(', ');
   $('newClear').hidden = false;
   openDlg($('dNew'), d.src === 'paste' ? $('content') : null);
 }
@@ -519,15 +519,15 @@ $('newForm').addEventListener('submit', async (e) => {
   const mark = (el, id, why) => { fieldError(id, why); if (why) wrong.push(el); };
   const good = goodFiles();
   // The lines say which files stay behind; only a choice with nothing to publish is a mistake.
-  if (src === 'file') mark($('fileIn').closest('label'), 'fileErr', good.length ? '' : NEW.files.length ? 'None of these can be published. Choose another file.' : 'Choose a file first, or switch to Paste.');
+  if (src === 'file') mark($('fileIn').closest('label'), 'fileErr', good.length ? '' : NEW.files.length ? tr('None of these can be published. Choose another file.') : tr('Choose a file first, or switch to Paste.'));
   else if (src === 'paste') {
     const type = $('type').value;
-    mark($('content'), 'contentErr', !$('content').value.trim() ? 'Paste some HTML, Markdown or a component first.'
-      : isBinary(type) || APP_TYPES.has(type) || type === 'redirect' ? 'That type is not pasted. Switch to ' + (type === 'redirect' ? 'Short link' : 'Upload') + '.' : '');
+    mark($('content'), 'contentErr', !$('content').value.trim() ? tr('Paste some HTML, Markdown or a component first.')
+      : isBinary(type) || APP_TYPES.has(type) || type === 'redirect' ? tr('That type is not pasted. Switch to ') + (type === 'redirect' ? tr('Short link') : tr('Upload')) + '.' : '');
   } else mark($('target'), 'targetErr', badTarget($('target').value.trim()));
-  if (fields.visibility === 'password') mark($('password'), 'passwordErr', fields.password ? '' : 'Set a password, or pick Private.');
+  if (fields.visibility === 'password') mark($('password'), 'passwordErr', fields.password ? '' : tr('Set a password, or pick Private.'));
   for (const id of ['slug', 'projectNew', 'expires', 'ogImage']) if (CHECKS[id]()) { checkField(id); wrong.push($(id)); }
-  if ($('project').value === '__new__' && !$('projectNew').value.trim()) mark($('projectNew'), 'projectErr', 'Name the project, or pick one.');
+  if ($('project').value === '__new__' && !$('projectNew').value.trim()) mark($('projectNew'), 'projectErr', tr('Name the project, or pick one.'));
   if (wrong.length) {
     if (wrong[0].closest('#moreOpts')) $('moreOpts').open = true;
     wrong[0].focus();
@@ -554,7 +554,7 @@ $('newForm').addEventListener('submit', async (e) => {
     specs.push({ name: guessed || 'pasted ' + (TYPES[type] || type), kind: 'inline', type, content, fields: { ...fields, ...(guessed ? { title: guessed } : {}) }, slug: slug || (guessed ? slugify(guessed) : undefined), autoSlug: !slug && !!guessed, explicit });
   } else {
     // A titled short link gets an address from its title, like a paste does.
-    specs.push({ name: title || 'short link', kind: 'inline', type: 'redirect', content: $('target').value.trim(), fields: { ...fields, ...(title ? { title } : {}) }, slug: slug || (title ? slugify(title) : undefined), autoSlug: !slug && !!title, explicit });
+    specs.push({ name: title || tr('short link'), kind: 'inline', type: 'redirect', content: $('target').value.trim(), fields: { ...fields, ...(title ? { title } : {}) }, slug: slug || (title ? slugify(title) : undefined), autoSlug: !slug && !!title, explicit });
   }
   const draft = NEW.id;
   keepNew();
@@ -571,7 +571,7 @@ $('newForm').addEventListener('submit', async (e) => {
   if (!$('dDone').open || document.body.dataset.state !== 'app') return;
   $('dDone').close();
   const code = failure.data.code;
-  const taken = { name_taken: 'Another file’s link already ends like that. Choose another.', artifact_in_trash: 'A file in Trash holds that address. Choose another, or restore it.', rename_unfinished: 'A change of this address has not finished. Try again in a minute.', record_damaged: 'The record at this address is damaged and has to be repaired in storage.' }[code];
+  const taken = { name_taken: tr('Another file’s link already ends like that. Choose another.'), artifact_in_trash: tr('A file in Trash holds that address. Choose another, or restore it.'), rename_unfinished: tr('A change of this address has not finished. Try again in a minute.'), record_damaged: tr('The record at this address is damaged and has to be repaired in storage.') }[code];
   // A refusal of the file itself is said under the file, not at the foot of the form.
   const aboutFile = !taken && src === 'file' && specs.length === 1 && [400, 413, 415, 422].includes(failure.status);
   const room = code === 'no_room_storage' && noRoomSays(failure, specs[0]);
@@ -589,7 +589,7 @@ $('newForm').addEventListener('submit', async (e) => {
 // ---- a page that shows nothing ----
 // Said after publishing, and only of a page that surely shows nothing: no words, no script, style,
 // picture, drawing, frame or form, nothing but empty boxes. Any doubt says nothing.
-const BLANK_SAYS = 'This page looks empty. Open it before you share it.';
+const BLANK_SAYS = tr('This page looks empty. Open it before you share it.');
 const BLANK_BOXES = new Set(['div', 'span', 'p', 'main', 'section', 'article', 'header', 'footer', 'nav', 'aside', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'b', 'i', 'em', 'strong', 'small', 'br', 'wbr', 'template']);
 // Attributes that paint nothing without a style or a script.
 const BLANK_ATTRS = /^(id|class|lang|dir|role|title|aria-.*|data-.*)$/;
@@ -615,8 +615,8 @@ function fileSpec(file, fields) {
   const type = TYPE_BY_EXT[ext];
   if (pictureRefusal(file)) return { error: pictureRefusal(file) };
   // The dialog lists the formats right above, so they are not said twice.
-  if (!type) return { error: '“' + file.name + '” cannot be published. Choose one of the formats above.' };
-  if (file.size > typeMax(type)) return { error: '“' + file.name + '” is ' + (file.size / 1048576).toFixed(1) + ' MB, over the 7 MB ' + (type === 'pdf' ? 'PDF' : 'picture') + ' limit.' };
+  if (!type) return { error: '“' + file.name + tr('” cannot be published. Choose one of the formats above.') };
+  if (file.size > typeMax(type)) return { error: '“' + file.name + tr('” is ') + (file.size / 1048576).toFixed(1) + tr(' MB, over the 7 MB ') + (type === 'pdf' ? 'PDF' : 'picture') + ' limit.' };
   const f = { ...fields };
   const said = file.said;
   if (type === 'zip' || APP_TYPES.has(type)) delete f.frame;
@@ -658,7 +658,7 @@ async function sendRaw(spec, slug, onProgress) {
 async function sendNotes(r, slug, releaseNotes) {
   if (!releaseNotes) return;
   const p = await api('PATCH', '/api/artifacts/' + encodeURIComponent(slug), { releaseNotes });
-  if (!p.ok) r.warn = [r.warn, 'The release notes were not saved (' + errText(p) + '). Add them on the file’s page.'].filter(Boolean).join(' ');
+  if (!p.ok) r.warn = [r.warn, tr('The release notes were not saved (') + errText(p) + tr('). Add them on the file’s page.')].filter(Boolean).join(' ');
 }
 const sendJson = (method, url, body, onProgress, headers) => upload(method, url, JSON.stringify(body), 'application/json', onProgress, headers);
 
@@ -669,7 +669,7 @@ function sending(spec, slug, rest) {
   spec.sent = { id: spec.sent?.id || newUploadId(), slug, ...rest };
   return { 'X-Upload-Id': spec.sent.id };
 }
-const LIVE_CHANGED = 'The live file changed. We couldn’t confirm your version.';
+const LIVE_CHANGED = tr('The live file changed. We couldn’t confirm your version.');
 // The file holds something that this press cannot be told to have sent, so no link to it is offered.
 // `unsent` says that nothing went out: somebody else was there first.
 const liveChanged = (slug, unsent) => ({ ok: false, status: 409, changed: true, unsent, data: { code: 'live_changed', slug } });
@@ -788,7 +788,7 @@ async function replaceInstead(spec, slug, onProgress) {
   if (f.description) meta.description = f.description;
   if (f.ogImage) meta.ogImage = f.ogImage;
   const vis = ex.visibility ? f.visibility : '';
-  const changes = [vis && 'access (' + VIS[vis] + ')', 'project' in meta && 'project (' + pathLabel(meta.project) + ')', meta.title && 'title', meta.tags && 'tags', meta.expiresAt && 'end date', 'frame' in meta && 'toolbar', (meta.description || meta.ogImage) && 'link preview'].filter(Boolean);
+  const changes = [vis && tr('access (') + VIS[vis] + ')', 'project' in meta && tr('project (') + pathLabel(meta.project) + ')', meta.title && 'title', meta.tags && 'tags', meta.expiresAt && 'end date', 'frame' in meta && 'toolbar', (meta.description || meta.ogImage) && tr('link preview')].filter(Boolean);
   // Asked once: a second try of the same update goes on as chosen, against the same version.
   let asked = spec.update?.slug === slug ? spec.update : null;
   if (!asked) {
@@ -808,13 +808,13 @@ async function replaceInstead(spec, slug, onProgress) {
       const box = await liveFile(a);
       const note = document.createElement('p');
       note.className = 'hint';
-      note.textContent = changes.length ? 'Updating also applies the ' + changes.join(', ') + ' you set.' : 'Updating keeps who can open it, the project and the title.';
+      note.textContent = changes.length ? tr('Updating also applies the ') + changes.join(', ') + tr(' you set.') : tr('Updating keeps who can open it, the project and the title.');
       const moved = 'project' in meta ? widens([{ ...a, ...(vis && { visibility: vis }) }], meta.project) : '';
       if (moved) note.textContent += ' ' + moved;
       box.append(note);
       if (a.type === 'zip') box.append(notKeptBox(a));
       if (guard && !guard.el.hidden) box.append(guard.el);
-      way = await askTwo({ title: 'A live file has this name', body: 'Is “' + spec.name + '” a newer ' + nameOf(a) + ', or something else?', node: box, first: +box.dataset.links ? 'Update the live file' : 'Update it, same link', second: 'Publish as a new file' });
+      way = await askTwo({ title: tr('A live file has this name'), body: tr('Is “') + spec.name + tr('” a newer ') + nameOf(a) + tr(', or something else?'), node: box, first: +box.dataset.links ? tr('Update the live file') : tr('Update it, same link'), second: tr('Publish as a new file') });
     }
     if (way === null) return { cancelled: true };
     if (way !== 'first') return null;
@@ -831,7 +831,7 @@ async function replaceInstead(spec, slug, onProgress) {
   const after = async (r) => {
     if (Object.keys(rest).length) {
       const p = await api('PATCH', '/api/artifacts/' + encodeURIComponent(slug), rest);
-      if (!p.ok) r.warn = 'Updated, but what you set could not be saved (' + errText(p) + '). Set it on the file’s page.';
+      if (!p.ok) r.warn = tr('Updated, but what you set could not be saved (') + errText(p) + tr('). Set it on the file’s page.');
     }
     if (spec.kind === 'app') await sendNotes(r, slug, f.releaseNotes);
   };
@@ -872,15 +872,15 @@ async function replaceInstead(spec, slug, onProgress) {
 // The live file as the owner knows it: its picture, where it is, who has it and when it changed.
 async function liveFile(a) {
   const copies = await sentLinks(a);
-  const who = a.disabled ? 'Nobody, it is turned off' : expired(a) ? 'Nobody, it has ended'
-    : a.visibility === 'private' ? 'Everyone you sent a private link' : a.visibility === 'password' ? 'Everyone with the address and the password' : 'Everyone with the address';
+  const who = a.disabled ? tr('Nobody, it is turned off') : expired(a) ? tr('Nobody, it has ended')
+    : a.visibility === 'private' ? tr('Everyone you sent a private link') : a.visibility === 'password' ? tr('Everyone with the address and the password') : tr('Everyone with the address');
   const box = document.createElement('div');
   box.className = 'live-file';
   box.dataset.links = copies;
-  box.innerHTML = `<div class="shot">${pagePicture(a, 'Picture of ' + titleOf(a))}</div>
-    <dl><dt>Project</dt><dd>${esc(a.project ? pathLabel(a.project) : 'No project')}</dd>
-    <dt>Who has it</dt><dd>${esc(who + (copies ? ', and ' + plural(copies, 'review link or saved copy', 'review links and saved copies') : ''))}</dd>
-    <dt>Last changed</dt><dd>${esc(fmtFull(a.updatedAt))}</dd></dl>`;
+  box.innerHTML = `<div class="shot">${pagePicture(a, tr('Picture of ') + titleOf(a))}</div>
+    <dl><dt>${esc(tr("Project"))}</dt><dd>${esc(a.project ? pathLabel(a.project) : tr('No project'))}</dd>
+    <dt>${esc(tr("Who has it"))}</dt><dd>${esc(who + (copies ? tr(', and ') + plural(copies, 'review link or saved copy', 'review links and saved copies') : ''))}</dd>
+    <dt>${esc(tr("Last changed"))}</dt><dd>${esc(fmtFull(a.updatedAt))}</dd></dl>`;
   wirePreviews(box);
   return box;
 }
@@ -925,7 +925,7 @@ async function publishSpec(spec, onProgress, single) {
           return { ok: false, status: 409, conflict: { slug, links: await sentLinks(there) }, data: { code: 'name_taken' } };
         }
         const rep = await replaceInstead(spec, slug, onProgress);
-        if (rep && rep.cancelled) return { ok: false, status: 0, data: { error: 'Not published: you cancelled.' }, cancelled: true };
+        if (rep && rep.cancelled) return { ok: false, status: 0, data: { error: tr('Not published: you cancelled.') }, cancelled: true };
         if (rep) return rep;
       }
     }

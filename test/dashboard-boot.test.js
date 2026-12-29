@@ -1,5 +1,6 @@
 // What the dashboard says when the server does not answer.
 import test from 'node:test';
+import { dashboardFunction } from './helpers/dashboard.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
@@ -8,7 +9,7 @@ const cut = { ok: true, status: 200, json: async () => { throw new SyntaxError('
 
 test('a good answer that was cut off is no answer, not an empty one', async () => {
   const code = /const READ_WAIT[^]*?\nasync function api\([^]*?\n\}\n/.exec(await script('base.js'))[0];
-  const api = new Function('fetch', 'csrfHeader', 'sessionLost', `${code}; return api;`)(async () => cut, () => ({}), assert.fail);
+  const api = dashboardFunction('fetch', 'csrfHeader', 'sessionLost', `${code}; return api;`)(async () => cut, () => ({}), assert.fail);
   assert.equal((await api('GET', '/api/artifacts')).ok, false);
 });
 
@@ -16,7 +17,7 @@ test('only an answer that says signed out shows the sign-in form', async () => {
   const code = /let checking = false;\nasync function checkSession\([^]*?\n\}\n/.exec(await script('boot.js'))[0];
   async function shown(fetch) {
     const seen = [];
-    const run = new Function('fetch', 'S', 'CSRF', '$', 'showLock', 'showUnreachable', 'showApp', `let ELSEWHERE, SETUP; ${code}; return checkSession;`);
+    const run = dashboardFunction('fetch', 'S', 'CSRF', '$', 'showLock', 'showUnreachable', 'showApp', `let ELSEWHERE, SETUP; ${code}; return checkSession;`);
     await run(fetch, {}, 'token', () => ({}), () => seen.push('sign in'), () => seen.push('unreachable'), () => seen.push('app'))();
     return seen;
   }
@@ -32,7 +33,7 @@ test('arriving at the answers opens the file of the one that waits, and only of 
     const S = { route: { name: route }, items: unread.map((n, i) => ({ slug: 'file-' + i, answers: { unread: n } })) };
     const location = { hash: '#' + route };
     const unreadOf = (a) => a.answers.unread;
-    new Function('S', 'location', 'unreadOf', 'unreadTotal', `${code}; openOnlyAnswer();`)(S, location, unreadOf, () => S.items.reduce((n, a) => n + unreadOf(a), 0));
+    dashboardFunction('S', 'location', 'unreadOf', 'unreadTotal', `${code}; openOnlyAnswer();`)(S, location, unreadOf, () => S.items.reduce((n, a) => n + unreadOf(a), 0));
     return location.hash;
   };
   assert.equal(arrive('answers', 0, 1), '#a/file-1');

@@ -9,6 +9,7 @@ import express from 'express';
 import { hashPassword, validateCredentials, verifyPassword } from './lib/auth.js';
 import { createRateLimiter } from './ratelimit.js';
 import { loginPage, adminPage, ticketPage } from './lib/team-pages.js';
+import { languageFor, isPreference } from './lib/i18n.js';
 
 const portal = new URL(process.env.TEAM_URL);
 const files = new URL(process.env.TEAM_FILES_URL);
@@ -96,6 +97,8 @@ app.use((req, res, next) => {
   if (req.get('host')?.toLowerCase() !== portal.host) return res.sendStatus(421);
   if (req.method === 'POST' && req.get('origin') !== portal.origin) return res.sendStatus(403);
   res.locals.nonce = random();
+  res.locals.language = languageFor(req);
+  res.vary('Accept-Language');
   res.set({
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'origin',
@@ -105,7 +108,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.urlencoded({ extended: false, limit: '8kb', parameterLimit: 10 }));
-app.get('/', (_req, res) => res.send(loginPage()));
+app.get('/', (_req, res) => res.send(loginPage(res.locals.language)));
 app.get('/healthz', (_req, res) => {
   const ok = accounts.every(a => !a.id || a.disabled || workers.get(a.id)?.readyAt < Date.now());
   res.status(ok ? 200 : 503).json({ ok });
@@ -117,12 +120,12 @@ app.post('/login', async (req, res, next) => {
   try {
     const { username, password, replacement } = req.body || {};
     const ip = req.socket.remoteAddress;
-    if (limiter.check(ip).limited) return res.status(429).send(loginPage('Слишком много попыток. Повторите позже.'));
+    if (limiter.check(ip).limited) return res.status(429).send(loginPage(res.locals.language, 'Too many attempts. Try again later.'));
     const account = accounts.find(a => a.name === username && !a.disabled);
     const valid = await verifyPassword(password, account || decoy);
     if (!valid || !account || !accounts.includes(account)) {
       limiter.fail(ip);
-      return res.status(401).send(loginPage('Неверное имя или пароль.'));
+      return res.status(401).send(loginPage(res.locals.language, 'Invalid username or password.'));
     }
     const { id } = account;
     if (replacement) {
@@ -132,15 +135,15 @@ app.post('/login', async (req, res, next) => {
       save(accounts.map(a => a === account ? changed : a));
       if (!id) grant = null;
       else await restart(id);
-      return res.send(loginPage('Пароль изменён. Войдите с новым паролем.'));
+      return res.send(loginPage(res.locals.language, 'Password changed. Sign in with the new password.'));
     }
     if (!id) {
       grant = { token: random(), expires: Date.now() + 900_000 };
-      return res.send(adminPage(accounts, grant.token, capacity));
+      return res.send(adminPage(languageFor(req, account.language), accounts, grant.token, capacity));
     }
     const worker = workers.get(id);
     if (!worker || !Number.isFinite(worker.readyAt) || worker.child.killed) {
-      return res.status(503).send(loginPage('Кабинет запускается. Повторите вход через несколько секунд.'));
+      return res.status(503).send(loginPage(res.locals.language, 'Your workspace is starting. Try again in a few seconds.'));
     }
     // The verifier rejects any ticket issued within one second of a restart.
     if (worker.readyAt > Date.now()) await delay(worker.readyAt - Date.now());
@@ -149,26 +152,30 @@ app.post('/login', async (req, res, next) => {
     const aud = dashboard(id);
     const body = Buffer.from(JSON.stringify({ aud, sub: username, iat, exp: iat + 45, jti: random() })).toString('base64url');
     const ticket = `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`;
-    res.send(ticketPage(aud, ticket, res.locals.nonce));
+    res.send(ticketPage(res.locals.language, aud, ticket, res.locals.nonce));
   } catch (err) { next(err); }
 });
 
 app.post('/manage', async (req, res, next) => {
   try {
     const { token, action, username, password, quota } = req.body || {};
-    if (!grant || grant.token !== token || grant.expires <= Date.now()) return res.status(403).send(loginPage('Войдите снова.'));
+    if (!grant || grant.token !== token || grant.expires <= Date.now()) return res.status(403).send(loginPage(res.locals.language, 'Sign in again.'));
     if (action === 'logout') {
       grant = null;
       return res.redirect(303, '/');
     }
-    const render = (error = '') => res.status(error ? 400 : 200).send(adminPage(accounts, token, capacity, error));
-    if (action === 'create') {
-      try { validateCredentials(username, password); } catch { return render('Проверьте имя и длину пароля.'); }
-      if (!/^[1-9]\d{0,8}$/.test(quota)) return render('Укажите квоту в МБ.');
+    const render = (error = '') => res.status(error ? 400 : 200).send(adminPage(languageFor(req, accounts[0].language), accounts, token, capacity, error));
+    if (action === 'language') {
+      const language = req.body.language;
+      if (!isPreference(language)) return res.sendStatus(400);
+      save([{ ...accounts[0], language }, ...accounts.slice(1)]);
+    } else if (action === 'create') {
+      try { validateCredentials(username, password); } catch { return render('Check the username and password length.'); }
+      if (!/^[1-9]\d{0,8}$/.test(quota)) return render('Enter a quota in MB.');
       const credentials = await hashPassword(password);
       if (grant?.token !== token) return res.sendStatus(403);
-      if (accounts.some(a => a.name.toLowerCase() === username.toLowerCase())) return render('Имя уже занято.');
-      if (accounts.length > capacity) return render('Нет свободных кабинетов.');
+      if (accounts.some(a => a.name.toLowerCase() === username.toLowerCase())) return render('Username already taken.');
+      if (accounts.length > capacity) return render('No free workspaces.');
       const user = { id: accounts.length, name: username, quota: Number(quota), ...credentials };
       save([...accounts, user]);
       await start(user);
@@ -177,7 +184,7 @@ app.post('/manage', async (req, res, next) => {
       if (!user || !['disable', 'enable', 'quota'].includes(action)) return res.sendStatus(400);
       const updated = { ...user };
       if (action === 'quota') {
-        if (!/^[1-9]\d{0,8}$/.test(quota)) return render('Укажите квоту в МБ.');
+        if (!/^[1-9]\d{0,8}$/.test(quota)) return render('Enter a quota in MB.');
         updated.quota = Number(quota);
       } else updated.disabled = action === 'disable';
       save(accounts.map(a => a === user ? updated : a));
@@ -187,7 +194,7 @@ app.post('/manage', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 app.use((err, _req, res, _next) => {
-  if (err.status === 400) return res.status(400).send(loginPage('Проверьте данные. Пароль должен содержать минимум 8 символов.'));
+  if (err.status === 400) return res.status(400).send(loginPage(res.locals.language, 'Check the form. Passwords need at least 8 characters.'));
   console.error(err.message);
   res.sendStatus(500);
 });

@@ -10,7 +10,21 @@ const qs = (sel, root) => (root || document).querySelector(sel);
 const qsa = (sel, root) => [...(root || document).querySelectorAll(sel)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ic = (name, cls) => `<svg class="${cls || 'i'}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+const uiLanguage = document.documentElement.lang;
+const catalog = UI_CATALOGS[uiLanguage] || UI_CATALOGS.en;
+const pluralRules = new Intl.PluralRules(uiLanguage);
+const relativeTime = new Intl.RelativeTimeFormat(uiLanguage, { style: 'short' });
+function tr(source, values = {}) {
+  const key = source.trim();
+  const text = Object.hasOwn(catalog.messages, key) ? catalog.messages[key] : key;
+  return source.replace(key, () => text.replace(/\{(\w+)\}/g, (slot, name) =>
+    Object.hasOwn(values, name) ? values[name] : slot));
+}
+function plural(n, one, many) {
+  const forms = catalog.plurals[one];
+  const noun = forms?.[pluralRules.select(n)] || forms?.other || (n === 1 ? one : (many || one + 's'));
+  return `${n.toLocaleString(uiLanguage)} ${noun}`;
+}
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
@@ -35,8 +49,8 @@ function answerOf(url, ask) {
   return early ? early.catch(ask) : ask();
 }
 // The one sentence for a request that got no answer. An upload has its own: it may have arrived.
-const NO_CONNECTION = 'No connection. Nothing was changed. Try again.';
-const UNCONFIRMED = 'We could not confirm the upload.';
+const NO_CONNECTION = tr('No connection. Nothing was changed. Try again.');
+const UNCONFIRMED = tr('We could not confirm the upload.');
 // One shape for every answer: {ok, status, data}. A network failure is status 0, never a throw,
 // so callers branch on one thing.
 async function api(method, url, body, opts) {
@@ -60,7 +74,7 @@ async function api(method, url, body, opts) {
     let data = {};
     // A good answer cut off halfway is no answer. Taken as one, it reads as "there is nothing".
     try { data = await res.json(); } catch { if (res.ok) throw new Error('cut'); }
-    if (res.status === 413 && !data.error) data.error = 'Too large for the server or a proxy in front of it.';
+    if (res.status === 413 && !data.error) data.error = tr('Too large for the server or a proxy in front of it.');
     // Any 401 from the API means the session is gone, reads included (a key list or the
     // settings that fail to load); the wrong current password is the one 401 that is not.
     if (res.status === 401 && url !== '/api/auth/password') sessionLost();
@@ -73,12 +87,12 @@ async function api(method, url, body, opts) {
 }
 // A server fault has no words for a person ("internal error"), so ours are said: that it failed,
 // and what the caller names.
-const errText = (r, fallback) => storageText(r) || (r.status >= 500 ? 'The server had a problem. ' + (fallback ? fallback.replace(/\.?$/, '.') : 'Try again.')
-  : (r.data && r.data.error) || fallback || ('Request failed (HTTP ' + r.status + ')'));
+const errText = (r, fallback) => storageText(r) || (r.status >= 500 ? tr('The server had a problem. ') + (fallback ? fallback.replace(/\.?$/, '.') : tr('Try again.'))
+  : (r.data?.error && tr(r.data.error)) || fallback || (tr('Request failed (HTTP ') + r.status + ')'));
 // Except this one: the storage took no more. Whoever runs the server can act on the server's words. In a
 // hosted copy the storage only stops when far more was saved in a day than anyone needs.
 const storageText = (r) => (r.data?.code !== 'storage_refused' ? ''
-  : hosted() ? 'Too much was saved in one day, so your Dropkiln stopped saving. Check your last change, then try again tomorrow or write to us.' : r.data.error);
+  : hosted() ? tr('Too much was saved in one day, so your Dropkiln stopped saving. Check your last change, then try again tomorrow or write to us.') : r.data.error);
 
 // fetch() reports no upload progress, and a build can run to hundreds of megabytes, so builds go
 // through XHR and their ticket shows a percentage while they upload.
@@ -102,7 +116,7 @@ function upload(method, url, file, type, onProgress, headers) {
       // A server on the way that gave up says nothing about what arrived.
       if (xhr.status >= 502 && !data.error) return lost();
       // A proxy in front (Cloudflare caps bodies at 100 MB on its free plan) answers 413 in HTML.
-      if (xhr.status === 413 && !data.error) data.error = 'Too large for the server or a proxy in front of it.';
+      if (xhr.status === 413 && !data.error) data.error = tr('Too large for the server or a proxy in front of it.');
       if (xhr.status === 401) sessionLost();
       resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status, data });
     };
@@ -135,7 +149,7 @@ const withKeys = (label, k) => (TOUCH ? label : label + ' (' + keyName(k) + ')')
 qsa('[data-key]').forEach((el) => { el.textContent = keyName(el.dataset.key); });
 
 // The button's own words say what it will do, so they name the wait too.
-const BUSY_WORDS = [[/^sign in/i, 'Signing in…'], [/^(create|duplicate) copy/i, 'Copying…'], [/^create/i, 'Creating…'], [/^(save|rename|repoint)/i, 'Saving…'], [/^change/i, 'Changing…'], [/^publish/i, 'Publishing…'], [/^replace/i, 'Replacing…'], [/^upload/i, 'Uploading…'], [/^add/i, 'Adding…'], [/^send/i, 'Sending…'], [/^delete/i, 'Deleting…'], [/^restore/i, 'Restoring…']];
+const BUSY_WORDS = [[/^sign in/i, tr('Signing in…')], [/^(create|duplicate) copy/i, tr('Copying…')], [/^create/i, tr('Creating…')], [/^(save|rename|repoint)/i, tr('Saving…')], [/^change/i, tr('Changing…')], [/^publish/i, tr('Publishing…')], [/^replace/i, tr('Replacing…')], [/^upload/i, tr('Uploading…')], [/^add/i, tr('Adding…')], [/^send/i, tr('Sending…')], [/^delete/i, tr('Deleting…')], [/^restore/i, tr('Restoring…')]];
 // Puts something else in a button and keeps its width. Returns what puts it back. The button's own
 // content stays inside, hidden, so a script can still find and rewrite a part of it.
 function swapContent(btn, nodes, cls) {
@@ -161,7 +175,7 @@ const fromHtml = (html) => { const t = document.createElement('template'); t.inn
 function busy(btn, words) {
   if (!btn || btn.classList.contains('busy')) return () => {};
   const own = btn.textContent.trim();
-  const text = own && (words || btn.dataset.busy || (BUSY_WORDS.find(([re]) => re.test(own)) || [])[1] || 'Working…');
+  const text = own && (words || btn.dataset.busy || (BUSY_WORDS.find(([re]) => re.test(own)) || [])[1] || tr('Working…'));
   const nodes = fromHtml('<span class="spin" aria-hidden="true"></span>' + (text ? `<span>${esc(text)}</span>` : ''));
   btn.setAttribute('aria-disabled', 'true');
   btn.setAttribute('aria-busy', 'true');
@@ -178,7 +192,7 @@ addEventListener('click', (e) => {
   pressed = b;
 }, true);
 addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') pressed = null; }, true);
-function markCopied(btn, words = 'Copied') {
+function markCopied(btn, words = tr('Copied')) {
   if (!btn || !btn.isConnected || !btn.classList.contains('btn') || btn.classList.contains('busy')) return;
   clearTimeout(btn._copied?.timer);
   btn._copied?.back();
@@ -195,11 +209,11 @@ function copying(btn) {
   if (btn?.classList.contains('busy')) return () => {}; // it already says what it is doing
   if (btn?.classList.contains('btn') && btn.getClientRects().length) {
     btn._copied?.back();
-    const done = busy(btn, 'Copying…');
+    const done = busy(btn, tr('Copying…'));
     btn.dataset.copying = '';
     return () => { delete btn.dataset.copying; done(); };
   }
-  toast('Copying…');
+  toast(tr('Copying…'));
   return () => { if ($('toastMsg').textContent === 'Copying…') hideToast(); };
 }
 
@@ -257,12 +271,12 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); }, true)
 // ---------------------------------------------------------------------------------------------
 // Vocabulary
 // ---------------------------------------------------------------------------------------------
-const DESKTOP_TYPES = { dmg: 'macOS disk image', pkg: 'macOS installer', msix: 'Windows package', deb: 'Linux package' };
+const DESKTOP_TYPES = { dmg: 'macOS disk image', pkg: 'macOS installer', msix: tr('Windows package'), deb: tr('Linux package') };
 const TYPES = {
-  html: 'HTML', md: 'Markdown', jsx: 'React', tsx: 'React (TS)', bpmn: 'BPMN', pdf: 'PDF', image: 'Picture',
-  redirect: 'Redirect', zip: 'Zipped site', apk: 'Android app', aab: 'Android bundle', ipa: 'iPhone app', ...DESKTOP_TYPES,
+  html: 'HTML', md: 'Markdown', jsx: 'React', tsx: 'React (TS)', bpmn: 'BPMN', pdf: 'PDF', image: tr('Picture'),
+  redirect: tr('Redirect'), zip: tr('Zipped site'), apk: tr('Android app'), aab: tr('Android bundle'), ipa: 'iPhone app', ...DESKTOP_TYPES,
 };
-const VIS = { private: 'Private', password: 'Password', public: 'Public' };
+const VIS = { private: tr('Private'), password: tr('Password'), public: tr('Public') };
 const APP_TYPES = new Set(['apk', 'aab', 'ipa', ...Object.keys(DESKTOP_TYPES)]);
 const TEXT_TYPES = new Set(['html', 'jsx', 'tsx', 'md', 'bpmn']);
 // A picture's extensions, and what a file chooser asks a phone for.
@@ -292,9 +306,9 @@ const expired = (a) => a.expiresAt != null && a.expiresAt !== ''
 const expiring = (a) => !expired(a) && typeof a.expiresAt === 'string' && Date.parse(a.expiresAt) - Date.now() < 30 * DAY;
 const gated = (a) => a.visibility === 'private' || a.visibility === 'password';
 const titleOf = (a) => (a.title && a.title.trim()) || a.slug;
-const monthDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
-const yearMonthDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const monthDay = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'short' });
+const yearMonthDay = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'short', year: 'numeric' });
+const dateTime = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'medium', timeStyle: 'short' });
 const fmtDate = (v, year) => {
   const d = new Date(typeof v === 'number' ? v : Date.parse(v));
   if (isNaN(d)) return '';
@@ -304,10 +318,10 @@ function ago(v) {
   const t = ts(v);
   if (!t) return '';
   const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return 'just now';
-  if (m < 60) return m + 'm ago';
-  if (m < 1440) return Math.round(m / 60) + 'h ago';
-  if (m < 10080) return Math.round(m / 1440) + 'd ago';
+  if (m < 1) return tr('just now');
+  if (m < 60) return relativeTime.format(-m, 'minute');
+  if (m < 1440) return relativeTime.format(-Math.round(m / 60), 'hour');
+  if (m < 10080) return relativeTime.format(-Math.round(m / 1440), 'day');
   return fmtDate(t);
 }
 // "3 days", for a deadline still ahead. From a day out it counts calendar days, to agree with
@@ -335,7 +349,7 @@ function expiryParts(v) {
 }
 const fmtFull = (v) => { const t = typeof v === 'number' ? v : ts(v); return t ? dateTime.format(t) : ''; };
 // Two versions from one minute must not read the same, so those are named to the second.
-const dateTimeSeconds = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
+const dateTimeSeconds = new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'medium', timeStyle: 'medium' });
 const versionTime = (at, all) => {
   const minute = (v) => Math.floor(ts(v) / 60000);
   return all.filter((v) => minute(v.updatedAt) === minute(at)).length > 1 ? dateTimeSeconds.format(ts(at)) : fmtFull(at);
@@ -355,9 +369,9 @@ function fileName(a) {
   return a.slug + (ext || '');
 }
 function accessText(a) {
-  if (a.disabled) return 'Turned off';
-  if (expired(a)) return 'Ended';
-  return VIS[a.visibility] || 'Public';
+  if (a.disabled) return tr('Turned off');
+  if (expired(a)) return tr('Ended');
+  return VIS[a.visibility] || tr('Public');
 }
 const accessIcon = (a) => a.disabled ? 'off' : expired(a) ? 'hourglass' : a.visibility === 'private' ? 'lock' : a.visibility === 'password' ? 'key' : 'globe';
 const accessClass = (a) => a.disabled ? 'disabled' : expired(a) ? 'expired' : (a.visibility || 'public');
@@ -412,14 +426,14 @@ function onlyHere(text) {
   return '';
 }
 function reachText(host) {
-  const says = 'It points to ' + host + ', so other devices cannot open it.';
+  const says = tr('It points to ') + host + tr(', so other devices cannot open it.');
   if (S.cfg && S.cfg.hosted) return says;
   const content = S.artifactUrl && S.artifactUrl !== S.baseUrl && S.artifactUrl.endsWith('//' + host);
-  return says + ' Set ' + (content ? 'CONTENT_URL' : 'BASE_URL') + ' to a reachable address and restart the server.';
+  return says + tr(' Set ') + (content ? 'CONTENT_URL' : 'BASE_URL') + tr(' to a reachable address and restart the server.');
 }
 // The same answer for the addresses this server hands out, before any one link is made.
 const localServer = () => onlyHere((S.artifactUrl || S.baseUrl) + '/');
-const reachHelp = () => (S.cfg && S.cfg.hosted ? '' : ' <a href="https://github.com/anvilnine/artifacts/blob/main/docs/deploy.md#links-point-to-localhost" target="_blank" rel="noopener noreferrer">How to set it</a>');
+const reachHelp = () => (S.cfg && S.cfg.hosted ? '' : ` <a href="https://github.com/anvilnine/artifacts/blob/main/docs/deploy.md#links-point-to-localhost" target="_blank" rel="noopener noreferrer">${esc(tr("How to set it"))}</a>`);
 const reachNote = (here) => `<p class="local">${esc(reachText(here))}${reachHelp()}</p>`;
 
 // ---------------------------------------------------------------------------------------------
@@ -437,8 +451,8 @@ function keyEndsAt(a) {
   return days ? Date.now() + Math.min(days, max) * DAY : NaN;
 }
 const endsOn = (at) => fmtDate(at, true);
-const longDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-const dayMonth = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+const longDate = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'long', year: 'numeric' });
+const dayMonth = new Intl.DateTimeFormat(uiLanguage, { day: 'numeric', month: 'long' });
 // When a link ends: the year only when the day is far off, and the date never breaks over two lines.
 const linkDay = (at) => (at - Date.now() < 300 * DAY ? dayMonth : longDate).format(at).replace(/ /g, '\u00a0');
 
@@ -581,8 +595,8 @@ function undoToast(msg, action, opts) {
   const row = document.createElement('div');
   row.className = 'toast on';
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'Undo');
-  row.innerHTML = `<span class="dot"></span><span class="msg"></span><span class="secs" aria-hidden="true"></span><button class="btn sm" type="button" data-u title="${withKeys('Undo', 'Z')}">Undo</button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="Dismiss">${ic('x')}</button><i class="life" aria-hidden="true"></i>`;
+  row.setAttribute('aria-label', tr('Undo'));
+  row.innerHTML = `<span class="dot"></span><span class="msg"></span><span class="secs" aria-hidden="true"></span><button class="btn sm" type="button" data-u title="${withKeys(tr('Undo'), 'Z')}">${esc(tr("Undo"))}</button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="${esc(tr("Dismiss"))}">${ic('x')}</button><i class="life" aria-hidden="true"></i>`;
   qs('.msg', row).textContent = msg;
   row._done = (how) => {
     if (row._finished) return;
@@ -604,7 +618,7 @@ function undoToast(msg, action, opts) {
   row._left = row._ms = opts.ms || 8000;
   armToast(row);
   clearOfToasts(opts.about);
-  if (!opts.quiet) announce(msg + (TOUCH ? ' Undo is available.' : ' Press ' + (MAC ? 'Command' : 'Control') + ' Z to undo.'));
+  if (!opts.quiet) announce(msg + (TOUCH ? tr(' Undo is available.') : tr(' Press ') + (MAC ? tr('Command') : 'Control') + tr(' Z to undo.')));
   return row;
 }
 // Ctrl+Z (Cmd+Z) takes the newest Undo, anywhere outside a text field or a dialog.
@@ -653,7 +667,7 @@ function copyText(textOrPromise, quiet) {
     over = true;
     stop?.();
     if (ok) markCopied(from);
-    else if (failed) markCopied(from, 'Not copied');
+    else if (failed) markCopied(from, tr('Not copied'));
     return ok;
   });
 }
@@ -679,53 +693,53 @@ async function writeClipboard(textOrPromise) {
 function copyByHand(url, what) {
   const box = document.createElement('div');
   const many = url.includes('\n');
-  box.innerHTML = `<label class="field"><span>${esc(what || 'Link')}</span>${many ? '<textarea rows="6" readonly></textarea>' : '<input type="text" readonly>'}</label>`;
+  box.innerHTML = `<label class="field"><span>${esc(what || tr('Link'))}</span>${many ? '<textarea rows="6" readonly></textarea>' : '<input type="text" readonly>'}</label>`;
   const input = qs('input, textarea', box);
   input.value = url;
-  ask({ title: 'Copy it by hand', body: 'This browser would not let the page write to the clipboard. The text is selected: ' + (TOUCH ? 'copy it from here.' : 'press ' + keyName('C') + '.'), node: box, okText: 'Done', noCancel: true, focus: input });
+  ask({ title: tr('Copy it by hand'), body: tr('This browser would not let the page write to the clipboard. The text is selected: ') + (TOUCH ? tr('copy it from here.') : 'press ' + keyName('C') + '.'), node: box, okText: tr('Done'), noCancel: true, focus: input });
   setTimeout(() => input.select(), 60);
 }
 
 // What every Copy says, by kind of link. The message is the truth about what was copied.
 function copyMessage(a, url) {
   const here = onlyHere(url);
-  if (here) return 'Copied for testing. ' + reachText(here);
+  if (here) return tr('Copied for testing. ') + reachText(here);
   // A closed copy answers every link as if it were not there, so nothing is promised.
-  if (S.limits.mode === 'closed') return 'Link copied, but it does not open while ' + closedWhat() + ' is closed.';
+  if (S.limits.mode === 'closed') return tr('Link copied, but it does not open while ') + closedWhat() + tr(' is closed.');
   if (a.visibility === 'private') {
-    const copied = (canAsk(a) ? 'Live' : 'Private') + ' link copied.';
+    const copied = (canAsk(a) ? tr('Live') : tr('Private')) + tr(' link copied.');
     // Two ends that are easy to mix up: the file's own, and this copy of its link.
     const exp = keyExpiry(url);
     const fileEnd = typeof a.expiresAt === 'string' ? Date.parse(a.expiresAt) : NaN;
-    if (fileEnd && (!exp || fileEnd <= exp)) return copied + ' It ends with the file, on ' + endsOn(fileEnd) + '.';
-    if (fileEnd) return copied + ' This link ends on ' + endsOn(exp) + '. The file ends later, on ' + endsOn(fileEnd) + '.';
-    return copied + (exp ? ' This link ends on ' + endsOn(exp) + '. The file has no end date.' : '');
+    if (fileEnd && (!exp || fileEnd <= exp)) return copied + tr(' It ends with the file, on ') + endsOn(fileEnd) + '.';
+    if (fileEnd) return copied + tr(' This link ends on ') + endsOn(exp) + tr('. The file ends later, on ') + endsOn(fileEnd) + '.';
+    return copied + (exp ? tr(' This link ends on ') + endsOn(exp) + tr('. The file has no end date.') : '');
   }
-  if (a.visibility === 'password') return 'Link copied. It asks for the password, so send that separately.';
-  return 'Public link copied.';
+  if (a.visibility === 'password') return tr('Link copied. It asks for the password, so send that separately.');
+  return tr('Public link copied.');
 }
 async function mintLink(a, open) {
   const days = open ? 0 : linkDaysFor(a);
   const query = open ? '?open=1' : days ? '?ttl=' + days : '';
   const r = await api('GET', '/api/artifacts/' + encodeURIComponent(a.slug) + '/link' + query);
-  if (!r.ok || !r.data.url) throw new Error(errText(r, 'Could not make a link'));
+  if (!r.ok || !r.data.url) throw new Error(errText(r, tr('Could not make a link')));
   // The server noted when this one ends; the library says it without waiting for the next list.
   if (!open) linkHandedOut(a, keyExpiry(r.data.url));
   // Opening a password file on another address needs the key, which the server names apart.
   return (open && r.data.url_without_password) || r.data.url;
 }
 // What the link out to HELP_URL leads to. A hosted copy is given the service's questions.
-const helpPageWords = () => (S.cfg && S.cfg.hosted ? 'Common questions' : 'Help page');
-const closedWhat = () => (S.cfg && S.cfg.hosted ? 'your Dropkiln' : 'this server');
+const helpPageWords = () => (S.cfg && S.cfg.hosted ? tr('Common questions') : tr('Help page'));
+const closedWhat = () => (S.cfg && S.cfg.hosted ? tr('your Dropkiln') : tr('this server'));
 // The share link for a card. Password files share the bare address: a ?k= link would walk
 // straight past the password. Private files need a minted key link.
 // A closed server answers every link as if it were not there, so none is handed out, from anywhere.
-const closedWords = () => 'Links do not open while ' + closedWhat() + ' is closed. You can still download your files.';
+const closedWords = () => tr('Links do not open while ') + closedWhat() + tr(' is closed. You can still download your files.');
 const mintingFor = new Set(); // slugs whose link to copy is on its way
 function copyLink(a) {
   if (S.limits.mode === 'closed') return toast(closedWords(), { error: true });
-  if (a.disabled) return toast(nameOf(a) + ' is turned off. Turn it on before sharing it.', { error: true });
-  if (expired(a)) return toast(nameOf(a) + ' has ended. Set a later end date, or remove it, before sharing it.', { error: true });
+  if (a.disabled) return toast(nameOf(a) + tr(' is turned off. Turn it on before sharing it.'), { error: true });
+  if (expired(a)) return toast(nameOf(a) + tr(' has ended. Set a later end date, or remove it, before sharing it.'), { error: true });
   if (a.visibility !== 'private') {
     const url = canonicalLink(a);
     copyText(url).then((ok) => { if (!ok) return copyByHand(url); toast(copyMessage(a, url)); offerFirst(a, url); });
@@ -738,23 +752,23 @@ function copyLink(a) {
   p.catch(() => {}).then(() => mintingFor.delete(a.slug));
   copyText(p).then((ok) => {
     if (ok && minted) { toast(copyMessage(a, minted)); return offerFirst(a, minted); }
-    if (minted) return copyByHand(minted, canAsk(a) ? 'Live link' : 'Private link');
+    if (minted) return copyByHand(minted, canAsk(a) ? tr('Live link') : tr('Private link'));
     p.catch((err) => {
       const why = err.message.replace(/\.?$/, '.');
-      toast(/try again\.$/i.test(why) ? why : why + ' Try again.', { error: true });
+      toast(/try again\.$/i.test(why) ? why : why + tr(' Try again.'), { error: true });
     });
   });
 }
 // The phone's own share sheet. Closing it is not a failure.
 function shareFile(a) {
-  if (S.limits.mode === 'closed') return toast('Shared links do not open while ' + closedWhat() + ' is closed.', { error: true });
-  if (a.disabled || expired(a)) return toast(nameOf(a) + ' is ' + (a.disabled ? 'turned off' : 'ended') + ' and cannot be shared.', { error: true });
+  if (S.limits.mode === 'closed') return toast(tr('Shared links do not open while ') + closedWhat() + tr(' is closed.'), { error: true });
+  if (a.disabled || expired(a)) return toast(nameOf(a) + ' is ' + (a.disabled ? 'turned off' : 'ended') + tr(' and cannot be shared.'), { error: true });
   const send = (url) => navigator.share({ title: titleOf(a), url });
-  const failed = (err) => { if (err.name !== 'AbortError') toast('Could not share this file. Copy its link instead.', { error: true }); };
+  const failed = (err) => { if (err.name !== 'AbortError') toast(tr('Could not share this file. Copy its link instead.'), { error: true }); };
   const share = () => (a.visibility === 'private' ? mintLink(a).then(send) : send(canonicalLink(a))).then(offerSender).catch(failed);
   const here = onlyHere(canonicalLink(a));
   if (!here) return void share();
-  confirmDlg('Share this link?', reachText(here), 'Share anyway').then((ok) => { if (ok) share(); });
+  confirmDlg(tr('Share this link?'), reachText(here), tr('Share anyway')).then((ok) => { if (ok) share(); });
 }
 // On this page's own address the sign-in opens a gated file, and a key would leave access behind
 // after signing out. On another address, or one this page has not heard yet, the owner needs a key.
@@ -764,10 +778,10 @@ const needsKey = (a) => {
 // Open in a new tab. A file that needs a key gets a fresh one, so the owner lands on the page
 // rather than the door. The tab is reserved during the click, before anything is awaited.
 async function openFile(a, raw) {
-  if (S.limits?.mode === 'closed') return toast('Links do not open while ' + closedWhat() + ' is closed. Download the file instead.', { error: true });
-  if (a.disabled || expired(a)) return toast('A file that is turned off or has ended cannot be opened.', { error: true });
+  if (S.limits?.mode === 'closed') return toast(tr('Links do not open while ') + closedWhat() + tr(' is closed. Download the file instead.'), { error: true });
+  if (a.disabled || expired(a)) return toast(tr('A file that is turned off or has ended cannot be opened.'), { error: true });
   const tab = window.open('about:blank', '_blank');
-  if (!tab) return toast('Your browser blocked the popup. Allow popups and retry.', { error: true });
+  if (!tab) return toast(tr('Your browser blocked the popup. Allow popups and retry.'), { error: true });
   tab.opener = null;
   try {
     const url = new URL(needsKey(a) ? await mintLink(a, true) : canonicalLink(a));
@@ -775,7 +789,7 @@ async function openFile(a, raw) {
     if (!tab.closed) { tab.location.replace(url.href); remember(a.slug); }
   } catch {
     tab.close();
-    toast('Could not open this file. Reload and try again.', { error: true });
+    toast(tr('Could not open this file. Reload and try again.'), { error: true });
   }
 }
 
@@ -937,7 +951,7 @@ document.addEventListener('compositionend', tidyAddress, true);
 document.addEventListener('change', (e) => { if (e.target.dataset?.address !== undefined) e.target.value = e.target.value.replace(/-+$/, ''); }, true);
 
 // idea 4: what to send a person who needs the password too.
-const linkAndPassword = (url, password) => url + '\nPassword: ' + password;
+const linkAndPassword = (url, password) => url + tr('\nPassword: ') + password;
 
 // ask(): one dialog for confirms, prompts, choices and ready-made content.
 //   input:{label,value,type,placeholder,maxlength,hint,list} -> resolves the string
@@ -988,14 +1002,14 @@ function ask(o) {
       focus = focus || qs('input:checked', fs) || qs('input', fs);
     }
     if (o.node) { body.appendChild(o.node); if (o.read) read = o.read; }
-    $('dAskOk').textContent = o.okText || 'Save';
+    $('dAskOk').textContent = o.okText || tr('Save');
     $('dAskOk').className = 'btn ' + (o.danger ? 'btn-danger solid' : 'btn-blue');
     $('dAskOk').hidden = !!o.noOk;
     $('dAskOk').style.width = '';
     $('dAskOk').removeAttribute('aria-disabled');
     $('dAskOk').removeAttribute('aria-busy');
     $('dAskCancel').hidden = !!o.noCancel;
-    $('dAskCancel').textContent = o.cancelText || 'Cancel';
+    $('dAskCancel').textContent = o.cancelText || tr('Cancel');
     let done = false;
     const onClosed = () => { if (askState && askState.id === id) finish(null); };
     const finish = (v) => {
@@ -1056,7 +1070,7 @@ function openMenu(anchor, items, label) {
   if (!m.hidden && menuOpener === anchor) { closeMenu(); return; }
   closeMenu();
   menuOpener = anchor;
-  m.setAttribute('aria-label', label || 'Actions');
+  m.setAttribute('aria-label', label || tr('Actions'));
   m.innerHTML = '';
   for (const it of items) {
     if (it.sep) { m.appendChild(document.createElement('hr')); continue; }
@@ -1140,12 +1154,12 @@ function makeTagInput(box, initial, labelledBy) {
       const x = document.createElement('button');
       x.type = 'button';
       x.innerHTML = ic('x');
-      x.setAttribute('aria-label', 'Remove tag ' + t);
+      x.setAttribute('aria-label', tr('Remove tag ') + t);
       x.addEventListener('click', (e) => { e.preventDefault(); tags = tags.filter((v) => v !== t); render(); input.focus(); box.dispatchEvent(new Event('input', { bubbles: true })); });
       chip.appendChild(x);
       box.insertBefore(chip, input);
     }
-    input.placeholder = tags.length ? 'Add…' : 'Type a tag, press Enter';
+    input.placeholder = tags.length ? tr('Add…') : tr('Type a tag, press Enter');
   };
   const add = (raw) => { const t = cleanTag(raw); if (t && !tags.includes(t)) tags.push(t); };
   input.addEventListener('keydown', (e) => {
@@ -1167,8 +1181,8 @@ function badTarget(url) {
   let u;
   try { u = new URL(url); } catch { return 'Needs a whole address, starting with http:// or https://.'; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'Only http:// and https:// addresses work here.';
-  if (u.username || u.password) return 'Remove the username and password before the host: anyone who follows the link gets them.';
-  if (u.href.length > 2048) return 'Too long once encoded (' + u.href.length + ' characters, limit 2048).';
+  if (u.username || u.password) return tr('Remove the username and password before the host: anyone who follows the link gets them.');
+  if (u.href.length > 2048) return tr('Too long once encoded (') + u.href.length + tr(' characters, limit 2048).');
   return '';
 }
 // The link-preview image, which a chat app fetches itself. Rules from lib/social.js.
@@ -1177,17 +1191,17 @@ function badCardImage(url) {
   let u;
   try { u = new URL(url); } catch { return 'The link preview image needs a whole URL, starting with http:// or https://.'; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return 'The link preview image has to be http:// or https://: a chat app fetches it itself.';
-  if (u.username || u.password) return 'Remove the username and password from the link preview image URL.';
-  if (u.href.length > 2048) return 'The link preview image URL is too long (limit 2048).';
+  if (u.username || u.password) return tr('Remove the username and password from the link preview image URL.');
+  if (u.href.length > 2048) return tr('The link preview image URL is too long (limit 2048).');
   return '';
 }
 // Mirrors previewReach() in lib/social.js: where link-preview tags appear for this file.
 function previewNote(a, frame) {
-  if (a.type === 'redirect') return 'A redirect answers with a 301 and has no page, so a link preview never shows.';
-  if (a.type === 'md' || a.type === 'pdf' || a.type === 'bpmn' || a.type === 'image' || APP_TYPES.has(a.type)) return 'Shows wherever the link is pasted.';
+  if (a.type === 'redirect') return tr('A redirect answers with a 301 and has no page, so a link preview never shows.');
+  if (a.type === 'md' || a.type === 'pdf' || a.type === 'bpmn' || a.type === 'image' || APP_TYPES.has(a.type)) return tr('Shows wherever the link is pasted.');
   const own = frame === undefined ? a.frame : frame;
   const framed = S.frame.enabled && (typeof own === 'boolean' ? own : S.frame.default);
-  if (framed) return 'Shows in chat apps while the toolbar is on for this file.';
-  if (!S.frame.enabled) return 'The toolbar is turned off for every file, so this will not show until you turn it on in Settings.';
-  return 'The toolbar is off for this file, so this will not show. Turn it on to show it.';
+  if (framed) return tr('Shows in chat apps while the toolbar is on for this file.');
+  if (!S.frame.enabled) return tr('The toolbar is turned off for every file, so this will not show until you turn it on in Settings.');
+  return tr('The toolbar is off for this file, so this will not show. Turn it on to show it.');
 }

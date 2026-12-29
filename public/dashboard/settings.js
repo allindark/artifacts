@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------------------------
 // Sections: #settings/<name>. A phone shows the list first; wider screens open on the first one.
 // ---------------------------------------------------------------------------------------------
-const SECTIONS = { you: 'You', room: 'Room left', sharing: 'What people see', brand: 'Your name and logo', files: 'Your files', about: 'About' };
+const SECTIONS = { you: tr('You'), room: tr('Room left'), sharing: tr('What people see'), brand: tr('Your name and logo'), files: tr('Your files'), about: tr('About') };
 // Addresses older dashboards used.
 const OLD_SECTIONS = { account: 'you', usage: 'room', frame: 'sharing', markdown: 'sharing', branding: 'brand' };
 const phoneSettings = matchMedia('(max-width: 760px)');
@@ -18,7 +18,7 @@ function showSettings(section) {
   view.dataset.sec = shown;
   qsa('.set-sec', view).forEach((el) => { el.hidden = el.dataset.sec !== shown; });
   qsa('a', $('setNav')).forEach((a) => a.dataset.sec === shown ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('setTitle').textContent = phoneSettings.matches && shown ? SECTIONS[shown] : 'Settings';
+  $('setTitle').textContent = phoneSettings.matches && shown ? SECTIONS[shown] : tr('Settings');
   $('setBack').hidden = !(phoneSettings.matches && shown);
   renderYou();
   renderNow();
@@ -46,10 +46,10 @@ function renderNow() {
   const now = {
     you: S.user,
     room: room ? roomLine(room) : usageData && usageData.report ? plural(usageData.report.artifacts, 'file') : '',
-    sharing: S.cfg ? (!S.frame.enabled ? 'No toolbar' : S.frame.default ? 'Toolbar on every file' : 'Toolbar where you turn it on') : '',
-    brand: branding.productName || (branding.logoUrl ? 'Your logo' : 'Not set'),
-    files: 'Download everything',
-    about: S.cfg && S.cfg.version ? 'Version ' + S.cfg.version : 'Help',
+    sharing: S.cfg ? (!S.frame.enabled ? tr('No toolbar') : S.frame.default ? tr('Toolbar on every file') : tr('Toolbar where you turn it on')) : '',
+    brand: branding.productName || (branding.logoUrl ? tr('Your logo') : tr('Not set')),
+    files: tr('Download everything'),
+    about: S.cfg && S.cfg.version ? tr('Version ') + S.cfg.version : tr('Help'),
   };
   qsa('[data-now]', $('setNav')).forEach((el) => { el.textContent = now[el.dataset.now]; });
 }
@@ -103,7 +103,7 @@ function renderConfigError() {
     if (old && old.classList.contains('set-fail')) old.remove();
     body.hidden = !S.cfg;
     if (S.cfg) continue;
-    body.before(failPanel(configError ? 'Your settings did not load. ' + configError : 'Loading your settings…', configError && loadConfig));
+    body.before(failPanel(configError ? tr('Your settings did not load. ') + configError : tr('Loading your settings…'), configError && loadConfig));
   }
 }
 function failPanel(message, retry) {
@@ -117,8 +117,8 @@ function failPanel(message, retry) {
     const again = document.createElement('button');
     again.type = 'button';
     again.className = 'btn';
-    again.textContent = 'Try again';
-    again.onclick = () => { busy(again, 'Loading…'); retry(); };
+    again.textContent = tr('Try again');
+    again.onclick = () => { busy(again, tr('Loading…')); retry(); };
     box.append(again);
   }
   return box;
@@ -138,7 +138,7 @@ function sign(el, kind, text, retry) {
     const again = document.createElement('button');
     again.type = 'button';
     again.className = 'linkbtn';
-    again.textContent = 'Try again';
+    again.textContent = tr('Try again');
     again.onclick = retry;
     el.append(again);
   }
@@ -146,12 +146,12 @@ function sign(el, kind, text, retry) {
 }
 // One write at a time, so a quick second choice can never land before the first.
 function saveSetting(el, patch) {
-  sign(el, '', 'Saving…');
+  sign(el, '', tr('Saving…'));
   saveQueue = saveQueue.then(async () => {
     const r = await api('PUT', '/api/config', patch);
-    if (!r.ok) return sign(el, 'bad', 'Not saved. ' + errText(r), () => saveSetting(el, patch));
+    if (!r.ok) return sign(el, 'bad', tr('Not saved. ') + errText(r), () => saveSetting(el, patch));
     adoptConfig(r.data);
-    sign(el, 'ok', 'Saved');
+    sign(el, 'ok', tr('Saved'));
   });
   return saveQueue;
 }
@@ -166,9 +166,9 @@ function writeSharing(cfg) {
   qsa('input[name=frameMode]').forEach((r) => { r.checked = r.value === mode; });
   qsa('[data-md]').forEach((el) => { el.value = cfg.md[el.dataset.md]; });
   const days = cfg.linkDays;
-  const lasts = !days ? 'for a limited time' : days >= 1 ? 'for ' + plural(Math.round(days), 'day') : 'for ' + plural(Math.max(1, Math.round(days * 24)), 'hour');
-  $('linkWords').textContent = 'Works ' + lasts + ' after you copy it. The file stays, and you can copy a new link.'
-    + (cfg.hosted ? '' : ' Set CAP_TOKEN_TTL_DAYS on the server to change how long.');
+  const duration = !days ? tr('a limited time') : days >= 1 ? plural(Math.round(days), 'day') : plural(Math.max(1, Math.round(days * 24)), 'hour');
+  $('linkWords').textContent = tr('Works for {duration} after you copy it. The file stays, and you can copy a new link.', { duration })
+    + (cfg.hosted ? '' : tr(' Set CAP_TOKEN_TTL_DAYS on the server to change how long.'));
 }
 qsa('input[name=frameMode]').forEach((r) => r.addEventListener('change', () => {
   const frame = r.value === 'never' ? { enabled: false } : { enabled: true, default: r.value === 'all' };
@@ -182,7 +182,7 @@ qsa('[data-md]').forEach((el) => el.addEventListener('change', () => saveSetting
 function renderYou() {
   $('youName').textContent = S.user;
   $('youAv').textContent = (S.user || 'a').slice(0, 1);
-  $('youHost').textContent = 'Signed in on ' + hostOf();
+  $('youHost').textContent = tr('Signed in on ') + hostOf();
   const theme = chosenTheme() || 'auto';
   qsa('input[name=theme]').forEach((r) => { r.checked = r.value === theme; });
 }
@@ -194,11 +194,19 @@ qsa('input[name=theme]').forEach((r) => r.addEventListener('change', () => {
 }));
 document.addEventListener('themechange', () => { if (S.route.name === 'settings') renderYou(); });
 $('signOutHere').addEventListener('click', () => signOutHere($('signOutHere')));
+$('profileLanguage').addEventListener('change', async ({ target }) => {
+  target.disabled = true;
+  const result = await api('PUT', '/api/profile/language', { language: target.value });
+  if (result.ok) return location.reload();
+  target.disabled = false;
+  target.value = [...target.options].find(option => option.defaultSelected).value;
+  $('languageError').textContent = tr('Could not save the language. Try again.');
+});
 
 // Password: the button appears once something is typed, and each field answers when it is left.
 const PW_RULES = {
-  pwCurrent: (v) => v ? '' : 'Enter your current password.',
-  pwNew: (v) => v.length >= 8 ? '' : 'At least 8 characters.',
+  pwCurrent: (v) => v ? '' : tr('Enter your current password.'),
+  pwNew: (v) => v.length >= 8 ? '' : tr('At least 8 characters.'),
 };
 function pwCheck(id, show) {
   const input = $(id);
@@ -225,16 +233,16 @@ guardSubmit($('pwForm'), async () => {
   if (bad.length) return $(bad[0]).focus();
   const r = await api('POST', '/api/auth/password', { currentPassword: $('pwCurrent').value, newPassword: $('pwNew').value });
   if (r.status === 401) {
-    $('pwCurrentErr').textContent = 'That is not your current password.';
+    $('pwCurrentErr').textContent = tr('That is not your current password.');
     $('pwCurrent').setAttribute('aria-invalid', 'true');
     return $('pwCurrent').focus();
   }
-  if (!r.ok) { $('pwErr').textContent = 'Not changed. ' + errText(r); return; }
+  if (!r.ok) { $('pwErr').textContent = tr('Not changed. ') + errText(r); return; }
   if (r.data.csrf) CSRF = r.data.csrf;
   $('pwForm').reset();
   for (const id of Object.keys(PW_RULES)) $(id).type = 'password';
   $('pwFoot').hidden = true;
-  sign($('pwState'), 'ok', 'Password changed. Other devices were signed out.');
+  sign($('pwState'), 'ok', tr('Password changed. Other devices were signed out.'));
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -254,7 +262,7 @@ function loadUsage() {
     usageAsked = null;
     if (r.ok && asked === reportChange) reporting = r.data.reporting;
     if (r.ok && counted(r.data)) { usageData = r.data; usageError = ''; }
-    else usageError = r.ok ? 'Try again in a moment.' : errText(r);
+    else usageError = r.ok ? tr('Try again in a moment.') : errText(r);
     renderRoom();
     renderReport();
     renderExportLead();
@@ -279,46 +287,46 @@ function roomState(room) {
   return { files, storage };
 }
 const roomLine = (room) => [
-  room.limitFiles ? room.files.toLocaleString() + ' of ' + room.limitFiles.toLocaleString() + ' files' : plural(room.files, 'file'),
-  room.limitBytes ? roomSize(room.bytes) + ' of ' + roomSize(room.limitBytes) : '',
+  room.limitFiles ? room.files.toLocaleString(uiLanguage) + tr(' of ') + room.limitFiles.toLocaleString(uiLanguage) + ' files' : plural(room.files, 'file'),
+  room.limitBytes ? roomSize(room.bytes) + tr(' of ') + roomSize(room.limitBytes) : '',
 ].filter(Boolean).join(', ');
 
 function meterHtml(label, used, limit, usedText, limitText, state) {
   const pct = Math.min(100, Math.max(used ? 1 : 0, (used / limit) * 100));
   return `<div class="meter ${state}">
-    <div class="meter-h"><b>${label}</b><span>${usedText} of ${limitText}</span></div>
-    <div class="meter-bar" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${limit}" aria-valuenow="${Math.min(used, limit)}" aria-valuetext="${usedText} of ${limitText}"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <div class="meter-h"><b>${label}</b><span>${usedText} ${esc(tr('of'))} ${limitText}</span></div>
+    <div class="meter-bar" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${limit}" aria-valuenow="${Math.min(used, limit)}" aria-valuetext="${usedText} ${esc(tr('of'))} ${limitText}"><i style="width:${pct.toFixed(1)}%"></i></div>
   </div>`;
 }
 
 const PARTS = [
-  ['current', 'Current files', 'The files as they are now.'],
-  ['versions', 'Earlier versions', 'Older copies kept after you replace a file.'],
-  ['pins', 'Saved copies and answers', 'Versions kept for your links, and the answers sent to them.'],
-  ['previews', 'Preview pictures', 'The small pictures on your cards.'],
-  ['trash', 'Trash', 'Kept for 30 days, then removed.'],
+  ['current', tr('Current files'), tr('The files as they are now.')],
+  ['versions', tr('Earlier versions'), tr('Older copies kept after you replace a file.')],
+  ['pins', tr('Saved copies and answers'), tr('Versions kept for your links, and the answers sent to them.')],
+  ['previews', tr('Preview pictures'), tr('The small pictures on your cards.')],
+  ['trash', tr('Trash'), tr('Kept for 30 days, then removed.')],
 ];
 const fileHref = (own) => own.trashed ? '#trash' : '#a/' + encodeURIComponent(own.slug);
 function partAction(key, room) {
   if (!room.parts[key]) return '';
-  if (key === 'current') return '<button class="btn sm" type="button" data-largest>See the largest</button>';
-  if (key === 'trash') return '<a class="btn sm" href="#trash">Open Trash</a>';
+  if (key === 'current') return `<button class="btn sm" type="button" data-largest>${esc(tr("See the largest"))}</button>`;
+  if (key === 'trash') return `<a class="btn sm" href="#trash">${esc(tr("Open Trash"))}</a>`;
   const own = key === 'versions' ? room.history : room.picture;
   if (!own) return '';
-  const label = key === 'versions' ? 'Keep fewer' : 'Remove one';
+  const label = key === 'versions' ? tr('Keep fewer') : tr('Remove one');
   return `<a class="btn sm" href="${esc(fileHref(own))}" title="${esc(own.title)}" aria-label="${label}, on ${esc(own.title)}">${label}</a>`;
 }
 
 function planHtml(cfg, low) {
   if (!cfg.hosted || !cfg.accountUrl) return '';
-  return `<div class="panel"><div class="set-row"><div><h3 class="set-h">Your plan</h3><p class="hint">${low ? 'More room comes with another plan.' : 'Billing is in your account.'}</p></div>
-    <a class="btn${low ? ' btn-blue' : ''}" href="${esc(cfg.accountUrl)}" target="_blank" rel="noopener">${low ? 'See plans' : 'Your account'}${ic('open')}</a></div></div>`;
+  return `<div class="panel"><div class="set-row"><div><h3 class="set-h">${esc(tr("Your plan"))}</h3><p class="hint">${low ? tr('More room comes with another plan.') : tr('Billing is in your account.')}</p></div>
+    <a class="btn${low ? ' btn-blue' : ''}" href="${esc(cfg.accountUrl)}" target="_blank" rel="noopener">${low ? tr('See plans') : tr('Your account')}${ic('open')}</a></div></div>`;
 }
 
 function renderRoom() {
   const body = $('roomBody');
   if (!usageData) {
-    body.replaceChildren(failPanel(usageError ? 'The room used could not be worked out. ' + usageError : 'Working out the room used…', usageError && (() => { usageError = ''; renderRoom(); loadUsage(); })));
+    body.replaceChildren(failPanel(usageError ? tr('The room used could not be worked out. ') + usageError : tr('Working out the room used…'), usageError && (() => { usageError = ''; renderRoom(); loadUsage(); })));
     return;
   }
   const cfg = S.cfg || {};
@@ -326,10 +334,10 @@ function renderRoom() {
   const report = usageData.report;
   const upload = S.limits.uploadBytes ? ` One upload can be up to ${roomSize(S.limits.uploadBytes)}.` : '';
   if (!room) {
-    body.innerHTML = `<div class="panel"><h3 class="set-h">What you use</h3>
+    body.innerHTML = `<div class="panel"><h3 class="set-h">${esc(tr("What you use"))}</h3>
       <p class="big">${esc(plural(report.artifacts, 'file'))}, ${esc(roomSize(report.bytes))}</p>
-      <p class="hint">${cfg.hosted ? 'There is no limit on files or storage.' : 'This server has no limit on files or storage.'} Earlier versions, saved copies and Trash are not counted here.${esc(upload)}</p>
-      <div class="set-foot"><a class="btn" href="#library">Open the library</a></div></div>` + planHtml(cfg, false);
+      <p class="hint">${cfg.hosted ? tr('There is no limit on files or storage.') : tr('This server has no limit on files or storage.')} Earlier versions, saved copies and Trash are not counted here.${esc(upload)}</p>
+      <div class="set-foot"><a class="btn" href="#library">${esc(tr("Open the library"))}</a></div></div>` + planHtml(cfg, false);
     return;
   }
   const state = roomState(room);
@@ -337,37 +345,37 @@ function renderRoom() {
   const free = Math.max(0, room.limitBytes - room.bytes);
   const bars = [
     room.limitFiles
-      ? meterHtml('Files', room.files, room.limitFiles, room.files.toLocaleString(), room.limitFiles.toLocaleString() + ' files', state.files)
-      : `<div class="meter"><div class="meter-h"><b>Files</b><span>${esc(plural(room.files, 'file'))}, no limit</span></div></div>`,
+      ? meterHtml(tr('Files'), room.files, room.limitFiles, room.files.toLocaleString(uiLanguage), room.limitFiles.toLocaleString(uiLanguage) + ' files', state.files)
+      : `<div class="meter"><div class="meter-h"><b>${esc(tr("Files"))}</b><span>${esc(plural(room.files, 'file'))}${esc(tr(', no limit'))}</span></div></div>`,
     room.limitBytes
-      ? meterHtml('Storage', room.bytes, room.limitBytes, roomSize(room.bytes), roomSize(room.limitBytes), state.storage)
-      : `<div class="meter"><div class="meter-h"><b>Storage</b><span>${esc(roomSize(room.bytes))}, no limit</span></div></div>`,
+      ? meterHtml(tr('Storage'), room.bytes, room.limitBytes, roomSize(room.bytes), roomSize(room.limitBytes), state.storage)
+      : `<div class="meter"><div class="meter-h"><b>${esc(tr("Storage"))}</b><span>${esc(roomSize(room.bytes))}${esc(tr(', no limit'))}</span></div></div>`,
   ].join('');
   // A damaged record takes a place under the file limit while the library cannot show it.
   const damaged = room.damaged
-    ? `<p class="hint">${room.damaged === 1 ? '1 of these files has a damaged record and is not in the library.' : room.damaged.toLocaleString() + ' of these files have a damaged record and are not in the library.'}${cfg.hosted ? '' : ' Repair or remove its meta.json in storage.'}</p>` : '';
+    ? `<p class="hint">${room.damaged === 1 ? tr('1 of these files has a damaged record and is not in the library.') : room.damaged.toLocaleString(uiLanguage) + tr(' of these files have a damaged record and are not in the library.')}${cfg.hosted ? '' : tr(' Repair or remove its meta.json in storage.')}</p>` : '';
   const parts = PARTS.map(([key, name, hint]) => `<li>
       <i class="dot part-${key}" aria-hidden="true"></i>
       <div><b>${name}</b><span class="hint">${hint}</span></div>
-      <span class="num">${room.parts[key] ? esc(roomSize(room.parts[key])) : 'None'}</span>
+      <span class="num">${room.parts[key] ? esc(roomSize(room.parts[key])) : tr('None')}</span>
       <span class="act">${partAction(key, room)}</span></li>`).join('');
   const stack = PARTS.map(([key]) => room.parts[key] ? `<i class="part-${key}" style="flex-grow:${room.parts[key]}"></i>` : '').join('');
   const largest = (room.largest || []).map((own) => {
-    const more = [own.trashed ? 'In Trash' : '', own.versions ? roomSize(own.versions) + ' in earlier versions' : ''].filter(Boolean).join(' ·\u00a0');
+    const more = [own.trashed ? tr('In Trash') : '', own.versions ? roomSize(own.versions) + tr(' in earlier versions') : ''].filter(Boolean).join(' ·\u00a0');
     return `<li><a href="${esc(fileHref(own))}"><span><b>${esc(own.title)}</b>${more ? `<small>${esc(more)}</small>` : ''}</span><span class="num">${esc(roomSize(own.bytes))}</span>${ic('chev')}</a></li>`;
   }).join('');
   const env = !cfg.hosted && low
     ? '<p class="hint">These limits are yours to raise: set STORAGE_LIMIT_MB or MAX_LIVE_FILES on the server and restart it.</p>' : '';
   body.innerHTML = `<div class="panel">${bars}${damaged}
-      <p class="hint">${room.limitBytes ? esc(roomSize(free)) + ' of storage left.' : ''}${esc(upload)}</p>${env}${state.files ? '<div class="set-foot"><a class="btn" href="#room">Choose files to move to Trash</a></div>' : ''}</div>
+      <p class="hint">${room.limitBytes ? esc(roomSize(free)) + tr(' of storage left.') : ''}${esc(upload)}</p>${env}${state.files ? `<div class="set-foot"><a class="btn" href="#room">${esc(tr("Choose files to move to Trash"))}</a></div>` : ''}</div>
     ${planHtml(cfg, low)}
-    <div class="panel"><h3 class="set-h">What uses the storage</h3>
+    <div class="panel"><h3 class="set-h">${esc(tr("What uses the storage"))}</h3>
       <div class="stack" aria-hidden="true">${stack}</div>
       <ul class="parts">${parts}</ul>
-      <p class="hint">Each stored item counts as 4 KB more than its size.</p></div>
-    ${largest ? `<div class="panel" id="largest"><h3 class="set-h" tabindex="-1">Largest files</h3><ul class="biggest">${largest}</ul></div>` : ''}
-    <div class="panel"><h3 class="set-h">At the limit</h3>
-      <p class="hint">${room.limitFiles ? 'With no room for another file, you cannot publish a new one. You can still replace a file. Files in Trash do not count. Turned off and ended files do. ' : ''}${room.limitBytes ? 'With storage full, uploads that need more room are refused. Trash, earlier versions and saved copies count until they are removed. ' : ''}Links you already shared keep working.</p></div>`;
+      <p class="hint">${esc(tr("Each stored item counts as 4 KB more than its size."))}</p></div>
+    ${largest ? `<div class="panel" id="largest"><h3 class="set-h" tabindex="-1">${esc(tr("Largest files"))}</h3><ul class="biggest">${largest}</ul></div>` : ''}
+    <div class="panel"><h3 class="set-h">${esc(tr("At the limit"))}</h3>
+      <p class="hint">${room.limitFiles ? tr('With no room for another file, you cannot publish a new one. You can still replace a file. Files in Trash do not count. Turned off and ended files do. ') : ''}${room.limitBytes ? tr('With storage full, uploads that need more room are refused. Trash, earlier versions and saved copies count until they are removed. ') : ''}${esc(tr("Links you already shared keep working."))}</p></div>`;
 }
 $('roomBody').addEventListener('click', (e) => {
   if (!e.target.closest('[data-largest]')) return;
@@ -384,35 +392,35 @@ $('roomBody').addEventListener('click', (e) => {
 function publishBlock() {
   const { mode } = S.limits;
   const hosted = S.cfg && S.cfg.hosted;
-  if (mode === 'closed') return (hosted ? 'Your Dropkiln is closed' : 'This server is closed') + ', so nothing new can be published.';
-  if (mode === 'no_uploads') return 'Uploads are paused, so nothing new can be published.';
+  if (mode === 'closed') return (hosted ? tr('Your Dropkiln is closed') : tr('This server is closed')) + tr(', so nothing new can be published.');
+  if (mode === 'no_uploads') return tr('Uploads are paused, so nothing new can be published.');
   const room = usageData && usageData.limits;
   const state = roomState(room);
-  if (state.files === 'full') return 'You have reached your limit of ' + plural(room.limitFiles, 'file') + '. Move one to Trash first.';
-  if (state.storage === 'full') return 'Your storage is full. Make room in Settings first.';
+  if (state.files === 'full') return tr('You have reached your limit of ') + plural(room.limitFiles, 'file') + tr('. Move one to Trash first.');
+  if (state.storage === 'full') return tr('Your storage is full. Make room in Settings first.');
   return '';
 }
 function notice() {
   const cfg = S.cfg;
   if (!cfg) return null;
   const hosted = cfg.hosted;
-  const account = hosted && cfg.accountUrl ? [{ href: cfg.accountUrl, label: 'Go to your account', out: true }] : [];
+  const account = hosted && cfg.accountUrl ? [{ href: cfg.accountUrl, label: tr('Go to your account'), out: true }] : [];
   if (S.limits.mode === 'closed') {
     return {
       kind: 'bad',
-      title: hosted ? 'Your Dropkiln is closed. Links you shared do not open.' : 'This server is closed. Shared links do not open.',
+      title: hosted ? tr('Your Dropkiln is closed. Links you shared do not open.') : tr('This server is closed. Shared links do not open.'),
       body: hosted
-        ? 'You can still sign in and download your files. Nothing new can be published.'
+        ? tr('You can still sign in and download your files. Nothing new can be published.')
         : 'You can still sign in and download your files. To open it again, set SERVICE_MODE=active and restart the server.',
-      acts: [{ href: '#settings/files', label: 'Download my files' }, ...account],
+      acts: [{ href: '#settings/files', label: tr('Download my files') }, ...account],
     };
   }
   if (S.limits.mode === 'no_uploads') {
     return {
       kind: 'warn',
-      title: 'Uploads are paused. Links you shared still work.',
+      title: tr('Uploads are paused. Links you shared still work.'),
       body: hosted
-        ? 'You cannot publish or replace files for now. You can still download them.'
+        ? tr('You cannot publish or replace files for now. You can still download them.')
         : 'SERVICE_MODE is no_uploads. Set it to active and restart the server to publish again.',
       acts: account,
     };
@@ -422,8 +430,8 @@ function notice() {
   if (!state.files && !state.storage) return null;
   const full = state.files === 'full' || state.storage === 'full';
   const titles = [];
-  if (state.storage) titles.push((state.storage === 'full' ? 'Your storage is full: ' : 'Your storage is nearly full: ') + roomSize(room.bytes) + ' of ' + roomSize(room.limitBytes) + ' used.');
-  if (state.files) titles.push((state.files === 'full' ? 'You have reached your file limit: ' : 'You are close to your file limit: ') + room.files + ' of ' + room.limitFiles + ' files.');
+  if (state.storage) titles.push((state.storage === 'full' ? tr('Your storage is full: ') : tr('Your storage is nearly full: ')) + roomSize(room.bytes) + tr(' of ') + roomSize(room.limitBytes) + ' used.');
+  if (state.files) titles.push((state.files === 'full' ? tr('You have reached your file limit: ') : tr('You are close to your file limit: ')) + room.files + tr(' of ') + room.limitFiles + ' files.');
   // Only Trash frees a place under the file limit; the Room left page is about storage.
   const way = state.files && state.storage !== 'full' ? '#room' : '#settings/room';
   const onIt = S.route.name === 'room' || (way === '#settings/room' && S.route.name === 'settings' && S.route.section === 'room');
@@ -431,9 +439,9 @@ function notice() {
     kind: 'warn',
     title: titles.join(' '),
     body: hosted
-      ? (full ? 'Links you shared still work. Make room, or move to a plan with more.' : 'Make room now, or move to a plan with more.')
+      ? (full ? tr('Links you shared still work. Make room, or move to a plan with more.') : tr('Make room now, or move to a plan with more.'))
       : 'Make room, or raise STORAGE_LIMIT_MB or MAX_LIVE_FILES on the server and restart it.',
-    acts: onIt ? [] : [{ href: way, label: 'Make room' }, ...(hosted && cfg.accountUrl ? [{ href: cfg.accountUrl, label: 'See plans', out: true }] : [])],
+    acts: onIt ? [] : [{ href: way, label: tr('Make room') }, ...(hosted && cfg.accountUrl ? [{ href: cfg.accountUrl, label: tr('See plans'), out: true }] : [])],
   };
 }
 let noticeShown = '';
@@ -502,9 +510,9 @@ function afterRender() {
 async function ownerDownload(what, name, slug) {
   const r = await api('POST', '/api/downloads', { what, slug });
   if (!r.ok) {
-    if (r.data.code === 'export_running') return 'A download of everything is already running. Try again when it has finished.';
+    if (r.data.code === 'export_running') return tr('A download of everything is already running. Try again when it has finished.');
     if (r.status === 0) return NO_CONNECTION;
-    return r.status >= 500 ? 'The server could not prepare it. Your files are as they were. Try again.' : errText(r);
+    return r.status >= 500 ? tr('The server could not prepare it. Your files are as they were. Try again.') : errText(r);
   }
   const link = document.createElement('a');
   link.href = r.data.url;
@@ -517,18 +525,18 @@ async function ownerDownload(what, name, slug) {
 function renderExportLead() {
   const report = usageData && usageData.report;
   $('exportLead').textContent = !report || !report.artifacts
-    ? 'One zip file with the original of every file.'
-    : 'One zip file with the original of every file: ' + plural(report.artifacts, 'file') + ', ' + roomSize(report.bytes) + '.';
+    ? tr('One zip file with the original of every file.')
+    : tr('One zip file with the original of every file: ') + plural(report.artifacts, 'file') + ', ' + roomSize(report.bytes) + '.';
 }
 $('exportBtn').addEventListener('click', async () => {
   const button = $('exportBtn');
   if (button.classList.contains('busy')) return;
-  const done = busy(button, 'Preparing…');
-  sign($('exportState'), '', 'Preparing your download…');
+  const done = busy(button, tr('Preparing…'));
+  sign($('exportState'), '', tr('Preparing your download…'));
   const problem = await ownerDownload('everything', 'library-' + isoDay(0) + '.zip');
   done();
-  if (problem) return sign($('exportState'), 'bad', 'Not started. ' + problem, () => button.click());
-  sign($('exportState'), 'ok', 'Download started. Your browser shows how far it is.');
+  if (problem) return sign($('exportState'), 'bad', tr('Not started. ') + problem, () => button.click());
+  sign($('exportState'), 'ok', tr('Download started. Your browser shows how far it is.'));
   clearTimeout(signTimers.get($('exportState')));
 });
 
@@ -547,15 +555,15 @@ function renderAbout() {
   const cfg = S.cfg || {};
   const out = (href, label) => `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">${label}${ic('open')}</a>`;
   const acts = [
-    typeof openHelp === 'function' ? `<button class="btn" type="button" data-help>${ic('help')}Help and feedback</button>` : '',
+    typeof openHelp === 'function' ? `<button class="btn" type="button" data-help>${ic('help')}${esc(tr("Help and feedback"))}</button>` : '',
     cfg.helpUrl ? out(cfg.helpUrl, helpPageWords()) : '',
-    cfg.hosted ? '' : out(PROJECT_URL + '#readme', 'Documentation'),
-    !cfg.hosted && typeof openHelp !== 'function' ? out(PROJECT_URL + '/issues/new/choose', 'Report a problem') : '',
+    cfg.hosted ? '' : out(PROJECT_URL + '#readme', tr('Documentation')),
+    !cfg.hosted && typeof openHelp !== 'function' ? out(PROJECT_URL + '/issues/new/choose', tr('Report a problem')) : '',
   ].join('');
   $('helpActs').innerHTML = acts;
   // The software has its own name here, also where the owner's name stands elsewhere.
   if (!$('aboutArt').firstChild) $('aboutArt').innerHTML = kilnSvg();
-  $('versionLine').textContent = cfg.version ? 'Dropkiln, version ' + cfg.version : 'Dropkiln';
+  $('versionLine').textContent = cfg.version ? tr('Dropkiln, version ') + cfg.version : 'Dropkiln';
   renderReport();
 }
 $('helpActs').addEventListener('click', (e) => { if (e.target.closest('[data-help]')) openHelp(); });
@@ -573,21 +581,21 @@ function renderReport() {
   $('usePayloadBox').hidden = !report;
   if (report) $('usePayload').textContent = JSON.stringify(report, null, 2);
   if ($('useReportState').classList.contains('bad')) return;
-  $('useReportState').textContent = !r.available ? 'This server has no report address. Set USAGE_REPORT_URL and restart it to use this.'
-    : !r.enabled ? 'Off. Reports would go to ' + r.url
-      : r.lastError ? 'The last report was not sent: ' + r.lastError + '. It is tried again within a day.'
-        : r.lastSentAt ? 'Last sent ' + fmtFull(r.lastSentAt) + ' to ' + r.url : 'The next report goes to ' + r.url;
+  $('useReportState').textContent = !r.available ? tr('This server has no report address. Set USAGE_REPORT_URL and restart it to use this.')
+    : !r.enabled ? tr('Off. Reports would go to ') + r.url
+      : r.lastError ? tr('The last report was not sent: ') + r.lastError + tr('. It is tried again within a day.')
+        : r.lastSentAt ? tr('Last sent {date} to {url}', { date: fmtFull(r.lastSentAt), url: r.url }) : tr('The next report goes to ') + r.url;
 }
 $('useReport').addEventListener('change', async () => {
   const box = $('useReport');
   box.disabled = true;
-  sign($('useReportState'), '', box.checked ? 'Sending the first report…' : 'Turning reports off…');
+  sign($('useReportState'), '', box.checked ? tr('Sending the first report…') : tr('Turning reports off…'));
   reportChange += 1;
   const r = await api('PUT', '/api/usage', { enabled: box.checked });
   box.disabled = false;
   if (!r.ok) {
     box.checked = !box.checked;
-    return sign($('useReportState'), 'bad', 'Not saved. ' + errText(r));
+    return sign($('useReportState'), 'bad', tr('Not saved. ') + errText(r));
   }
   reporting = r.data.reporting;
   // Saved, but the files could not be counted just now: keep the counts already shown.
@@ -628,7 +636,7 @@ function syncBrand() {
   const dirty = brandDirty();
   $('brandBar').hidden = !dirty;
   if (dirty) $('brandDone').textContent = '';
-  else { $('brandBar').classList.remove('bad'); $('brandState').textContent = 'Not saved yet'; }
+  else { $('brandBar').classList.remove('bad'); $('brandState').textContent = tr('Not saved yet'); }
   renderPreview();
 }
 function setImage(field, value, quiet) {
@@ -641,10 +649,10 @@ function setImage(field, value, quiet) {
     const img = document.createElement('img');
     img.alt = '';
     img.src = value;
-    img.onerror = () => { box.replaceChildren(); box.insertAdjacentHTML('beforeend', ic('image')); brandError(field, 'No picture loads from that path.'); };
+    img.onerror = () => { box.replaceChildren(); box.insertAdjacentHTML('beforeend', ic('image')); brandError(field, tr('No picture loads from that path.')); };
     box.append(img);
   } else box.innerHTML = ic('image');
-  qs('span', $(key + 'Choose')).textContent = value ? 'Replace' : 'Choose image';
+  qs('span', $(key + 'Choose')).textContent = value ? tr('Replace') : tr('Choose image');
   $(key + 'Remove').hidden = !value;
   if (!quiet) { brandError(field, ''); syncBrand(); }
 }
@@ -680,15 +688,15 @@ async function shrinkImage(file, side) {
 async function pickImage(field, file) {
   if (!file) return;
   brandError(field, '');
-  if (file.type === 'image/svg+xml') return brandError(field, 'SVG pictures are not accepted. Save it as a PNG first.');
-  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return brandError(field, '“' + file.name + '” is not a PNG, JPEG, WebP or GIF picture.');
-  if (file.size > 10 * 1048576) return brandError(field, 'That picture is ' + roomSize(file.size) + '. Choose one under 10 MB.');
+  if (file.type === 'image/svg+xml') return brandError(field, tr('SVG pictures are not accepted. Save it as a PNG first.'));
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return brandError(field, '“' + file.name + tr('” is not a PNG, JPEG, WebP or GIF picture.'));
+  if (file.size > 10 * 1048576) return brandError(field, tr('That picture is ') + roomSize(file.size) + tr('. Choose one under 10 MB.'));
   const button = $(PICKERS[field].key + 'Choose');
   button.classList.add('busy');
   try {
     setImage(field, await shrinkImage(file, PICKERS[field].side));
   } catch {
-    brandError(field, 'This file could not be read as a picture. Try another one.');
+    brandError(field, tr('This file could not be read as a picture. Try another one.'));
   }
   button.classList.remove('busy');
 }
@@ -716,7 +724,7 @@ for (const [field, { key, path }] of Object.entries(PICKERS)) {
 function localAssetError(value) {
   const raw = value.trim();
   if (!raw || raw.startsWith('data:image/') || (raw.startsWith('/') && !raw.startsWith('//'))) return '';
-  return 'A path has to start with a single /. Addresses on other sites are not accepted.';
+  return tr('A path has to start with a single /. Addresses on other sites are not accepted.');
 }
 
 // Live contrast against the papers the viewer pages use. The rule mirrors lib/branding.js:
@@ -756,9 +764,9 @@ function syncAccentPicker() {
 function accentProblem(raw) {
   if (!raw || legacyAccent(raw)) return '';
   const c = parseColor(raw);
-  if (!c) return 'That is not a colour. Try a value such as #2E16DF.';
-  if (c.alpha) return 'The colour cannot be see-through.';
-  return ratio(c, LIGHT_PAPER) >= 4.5 ? '' : 'Too light to read on white. Try a darker shade.';
+  if (!c) return tr('That is not a colour. Try a value such as #2E16DF.');
+  if (c.alpha) return tr('The colour cannot be see-through.');
+  return ratio(c, LIGHT_PAPER) >= 4.5 ? '' : tr('Too light to read on white. Try a darker shade.');
 }
 function renderContrast() {
   const raw = $('brandAccent').value.trim();
@@ -772,16 +780,16 @@ function renderContrast() {
   // The server keeps a stored accent that predates the rule: the viewer pages may still paint it
   // (when it passed the old 3:1 rule), but this dashboard uses its built-in accent instead.
   const legacy = !okL && legacyAccent(raw);
-  box.innerHTML = `<span class="${okL ? '' : 'fail'}"><i style="background:var(--page-paper);color:${hex(c)}">Aa</i>Light pages ${L.toFixed(1)}:1 ${okL ? 'readable' : 'needs 4.5'}</span>`
-    + `<span><i style="background:var(--page-paper-dark);color:${hex(dv)}">Aa</i>Dark pages ${ratio(dv, DARK_PAPER).toFixed(1)}:1</span>`
-    + (legacy ? '<span class="fail">Saved before the 4.5:1 rule. A new colour has to pass it.</span>' : '');
+  box.innerHTML = `<span class="${okL ? '' : 'fail'}"><i style="background:var(--page-paper);color:${hex(c)}">Aa</i>${esc(tr("Light pages"))} ${L.toFixed(1)}:1 ${okL ? 'readable' : tr('needs 4.5')}</span>`
+    + `<span><i style="background:var(--page-paper-dark);color:${hex(dv)}">Aa</i>${esc(tr("Dark pages"))} ${ratio(dv, DARK_PAPER).toFixed(1)}:1</span>`
+    + (legacy ? `<span class="fail">${esc(tr("Saved before the 4.5:1 rule. A new colour has to pass it."))}</span>` : '');
 }
 
 // What each field has to say. Shown once the field is left, and cleared while it is being fixed.
 function textProblem(id) {
   const value = $(id).value;
   if (id === 'brandAccent') return accentProblem(value.trim());
-  return /[<>]/.test(value) ? 'Remove the < and > signs.' : '';
+  return /[<>]/.test(value) ? `${esc(tr("Remove the"))} < and > ${esc(tr("signs."))}` : '';
 }
 for (const [id, field] of Object.entries(BRAND_TEXT)) {
   $(id).addEventListener('input', () => {
@@ -808,25 +816,25 @@ guardSubmit($('brandForm'), async () => {
   const refuse = (words) => { $('brandBar').classList.add('bad'); $('brandState').textContent = words; };
   if (problems.length) {
     for (const [field, problem] of problems) brandError(field, problem);
-    refuse('Not saved. Fix the field marked above.');
+    refuse(tr('Not saved. Fix the field marked above.'));
     return $(BRAND_INPUT[problems[0][0]]).focus();
   }
   $('brandBar').classList.remove('bad');
-  $('brandState').textContent = 'Saving…';
+  $('brandState').textContent = tr('Saving…');
   const r = await api('PUT', '/api/config', { branding: body });
   if (!r.ok) {
     // Every branding refusal starts with `branding.<field>`, so it lands under that field.
     const named = /^branding\.([A-Za-z]+)\s+(.*)$/s.exec(r.data.error || '');
     if (named && BRAND_ERR[named[1]]) {
       brandError(named[1], named[2]);
-      refuse('Not saved. Fix the field marked above.');
+      refuse(tr('Not saved. Fix the field marked above.'));
       return $(BRAND_INPUT[named[1]]).focus();
     }
-    return refuse('Not saved. ' + errText(r));
+    return refuse(tr('Not saved. ') + errText(r));
   }
   adoptConfig(r.data);
   writeBrand(r.data.branding);
-  $('brandDone').innerHTML = ic('check') + '<span>Saved. Clients see it the next time they open a link.</span><button class="linkbtn" type="button">Reload to see it here</button>';
+  $('brandDone').innerHTML = ic('check') + `<span>${esc(tr("Saved. Clients see it the next time they open a link."))}</span><button class="linkbtn" type="button">${esc(tr("Reload to see it here"))}</button>`;
   qs('button', $('brandDone')).onclick = () => location.reload();
 });
 
@@ -846,22 +854,22 @@ function renderPreview() {
   const foot = footer ? `<p class="pvw-foot">${esc(footer)}</p>` : '';
   const lines = '<div class="pvw-doc"><i></i><i></i><i></i><i></i></div>';
   const toolbar = !S.frame.enabled ? '' : `<div class="pvw-bar">${logo ? mark('pvw-logo') : name ? '' : quiet}
-      <div class="pvw-title">${name ? `<small>${esc(name)}</small>` : ''}<b>Project proposal</b></div>
+      <div class="pvw-title">${name ? `<small>${esc(name)}</small>` : ''}<b>${esc(tr("Project proposal"))}</b></div>
       <span class="pvw-icon pvw-up">${ic('chev')}</span><span class="pvw-icon">${ic('dots')}</span></div>`;
   const pages = {
     desktop: `<div class="pvw-screen wide">${toolbar}${lines}</div>`,
     phone: `<div class="pvw-screen tall">${toolbar}${lines}</div>`,
-    password: `<div class="pvw-screen wide pvw-wall"><div class="pvw-sheet">${sender}<b class="pvw-h">Enter the password</b><p>Ask the person who sent this link if you do not have it.</p><span class="pvw-input"></span><span class="pvw-btn wide">Open</span>${foot}</div></div>`,
-    dead: `<div class="pvw-screen wide pvw-wall"><div class="pvw-sheet">${sender}<b class="pvw-h">This link does not work</b><p>Open it again from the message you got, or ask the person who sent it for a new one.</p>${foot}</div></div>`,
+    password: `<div class="pvw-screen wide pvw-wall"><div class="pvw-sheet">${sender}<b class="pvw-h">${esc(tr("Enter the password"))}</b><p>${esc(tr("Ask the person who sent this link if you do not have it."))}</p><span class="pvw-input"></span><span class="pvw-btn wide">${esc(tr("Open"))}</span>${foot}</div></div>`,
+    dead: `<div class="pvw-screen wide pvw-wall"><div class="pvw-sheet">${sender}<b class="pvw-h">${esc(tr("This link does not work"))}</b><p>${esc(tr("Open it again from the message you got, or ask the person who sent it for a new one."))}</p>${foot}</div></div>`,
   };
   box.style.setProperty('--pvw-fill', hex(fill));
   box.style.setProperty('--pvw-on', onFill);
   box.setAttribute('role', 'img');
-  box.setAttribute('aria-label', { desktop: 'A shared page on a computer', phone: 'A shared page on a phone', password: 'The password page', dead: 'The page of a link that does not work' }[kind] + (name ? ', from ' + name : ''));
+  box.setAttribute('aria-label', { desktop: tr('A shared page on a computer'), phone: tr('A shared page on a phone'), password: tr('The password page'), dead: tr('The page of a link that does not work') }[kind] + (name ? tr(', from ') + name : ''));
   box.innerHTML = pages[kind];
   for (const img of qsa('[data-logo]', box)) { img.onerror = () => img.remove(); img.src = logo; }
   const barless = !S.frame.enabled && (kind === 'desktop' || kind === 'phone');
   $('pvwNote').hidden = !barless;
-  $('pvwNote').textContent = barless ? 'The toolbar is off, so a shared page shows only the file.' : '';
+  $('pvwNote').textContent = barless ? tr('The toolbar is off, so a shared page shows only the file.') : '';
 }
 qsa('input[name=pvw]').forEach((r) => r.addEventListener('change', renderPreview));

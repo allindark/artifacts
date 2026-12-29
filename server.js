@@ -113,6 +113,7 @@ import { getReactPage, reactPageImports, scriptJson } from './lib/react-page.js'
 import { loadViewerAssets } from './lib/viewer-assets.js';
 import { contentProblem, contentUpdatedAt, newContent, newSettings } from './lib/content-time.js';
 import { loadDashboard, packed } from './lib/dashboard-assets.js';
+import { dashboardTemplate, isPreference, languageFor } from './lib/i18n.js';
 import {
   wantsHtmlPage,
   NEEDS_KEY_COPY, NOT_FOUND_COPY,
@@ -5431,6 +5432,14 @@ async function startStatus(req, res, next) {
   }
 }
 
+app.put('/api/profile/language', requireSession, jsonCredential, async (req, res, next) => {
+  try {
+    const preference = req.body?.language;
+    if (!isPreference(preference)) throw new ApiError(400, 'Unsupported language');
+    await update(record => { record.language = preference; });
+    res.json({ language: preference });
+  } catch (error) { next(error); }
+});
 app.get('/api/start', requireSession, startStatus);
 app.put('/api/start', requireSession, jsonCredential, startStatus);
 
@@ -5574,7 +5583,7 @@ app.post('/api/auth/login', async (req, res, next) => {
       throw new ApiError(401, 'invalid credentials', 'wrong_password');
     }
     const csrf = await issueSession(res, username);
-    res.json({ username, csrf });
+    res.json({ username, csrf, language: languageFor(req, auth.language), preference: auth.language || 'auto' });
   } catch (err) {
     next(err);
   }
@@ -6461,19 +6470,21 @@ app.get('/healthz', (req, res) => {
 // server's own time per unauthenticated GET /, where sendFile used to stream the file with a
 // stat-based ETag. The fill only changes when the config does, so it is cached and dropped when
 // the branding is saved.
-let dashboardPageCache = null;
+const dashboardPageCache = new Map();
 function dropDashboardCache() {
-  dashboardPageCache = null;
+  dashboardPageCache.clear();
 }
-function dashboardPage() {
-  if (dashboardPageCache === null) {
-    const html = fillShell(dashboard.html, dashboardBrandSlots(config.current.branding));
+function dashboardPage(language, preference) {
+  const key = `${language}:${preference}`;
+  if (!dashboardPageCache.has(key)) {
+    const template = dashboardTemplate(dashboard.html, language, preference);
+    const html = fillShell(template, dashboardBrandSlots(config.current.branding));
     // Set on the response below so express does not hash the body itself on every request. Same
     // value while the page is the same page, which is what an ETag is for.
     const tag = `W/"${crypto.createHash('sha1').update(html).digest('base64url')}"`;
-    dashboardPageCache = { html, tag, body: Buffer.from(html) };
+    dashboardPageCache.set(key, { html, tag, body: Buffer.from(html) });
   }
-  return dashboardPageCache;
+  return dashboardPageCache.get(key);
 }
 
 // Is this request a browser opening the page itself, rather than script fetching it, a frame or a
@@ -6491,7 +6502,10 @@ app.get('/', (req, res, next) => {
   // reason no-cache was set here (a branding change showing on the next load) is served just as
   // well by not writing it to disk at all.
   res.set('Cache-Control', 'no-store');
-  const page = dashboardPage();
+  const preference = sessionPrincipal(req) && isPreference(auth.language) ? auth.language : 'auto';
+  const language = languageFor(req, preference);
+  res.vary('Accept-Language').set('Content-Language', language);
+  const page = dashboardPage(language, preference);
   // The CSRF token goes into the page only for a signed-in browser opening it. See csrfFor in
   // lib/auth.js for why script on this origin must not be able to read it.
   const csrf = topLevelNavigation(req) ? sessionCsrf(req) : null;

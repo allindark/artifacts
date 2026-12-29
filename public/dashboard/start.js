@@ -110,12 +110,12 @@ function arrive() {
 function formatsText() {
   const names = [
     offers('html') && 'HTML', offers('md') && 'Markdown', (offers('jsx') || offers('tsx')) && 'React',
-    offers('pdf') && 'PDF', offers('image') && 'a picture', offers('bpmn') && 'BPMN', offers('zip') && 'a zipped site',
-    [...APP_TYPES].some(offers) && 'an app build',
+    offers('pdf') && 'PDF', offers('image') && tr('a picture'), offers('bpmn') && 'BPMN', offers('zip') && tr('a zipped site'),
+    [...APP_TYPES].some(offers) && tr('an app build'),
   ].filter(Boolean);
-  return names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] || '';
+  return names.length > 1 ? names.slice(0, -1).join(', ') + tr(' or ') + names[names.length - 1] : names[0] || '';
 }
-const localNote = () => (!S.cfg || !localServer() ? '' : hosted() ? 'Links work only on this computer.' : 'Links work only on this computer. Set BASE_URL to share them.');
+const localNote = () => (!S.cfg || !localServer() ? '' : hosted() ? tr('Links work only on this computer.') : tr('Links work only on this computer. Set BASE_URL to share them.'));
 const firstShowing = () => !$('vEmpty').hidden;
 function renderFirst() {
   const slot = $('firstKiln');
@@ -152,7 +152,7 @@ qs('.bnav .up').addEventListener('click', (e) => {
 });
 $('firstSample').addEventListener('click', () => {
   $('firstErr').textContent = '';
-  runPublishes([{ sample: true, name: 'private-links.html', kind: 'inline', type: 'html', content: SAMPLE_PAGE, fields: { visibility: 'private', title: 'How private links work' }, slug: 'private-links', autoSlug: true }]);
+  runPublishes([{ sample: true, name: 'private-links.html', kind: 'inline', type: 'html', content: SAMPLE_PAGE, fields: { visibility: 'private', title: tr('How private links work') }, slug: 'private-links', autoSlug: true }]);
 });
 
 // Said in the person's words, with what does work.
@@ -163,7 +163,7 @@ function refusal(file) {
     const what = ext && file.name.includes('.') ? ext.toUpperCase() + ' files' : '“' + file.name + '”';
     return `Dropkiln can’t publish ${what}. Try ${formatsText()}.`;
   }
-  if (!file.size) return file.name + ' is empty.';
+  if (!file.size) return file.name + tr(' is empty.');
   const max = Math.min(typeMax(type), S.limits.uploadBytes || Infinity);
   if (file.size > max) return `${file.name} is ${mbText(file.size)}. The limit is ${mbText(max)}. Try zipping it or shrinking its images.`;
   return '';
@@ -197,7 +197,7 @@ function publishFiles(files, at) {
   const send = () => { runPublishes(specs); slipIn(specs.map((s) => s.name), at); };
   // Nothing was picked here, so a shared project is confirmed before anything goes up.
   if (!isShared(project)) return send();
-  confirmDlg('Publish into a shared project?', sharedSays(project), 'Publish').then((ok) => { if (ok) send(); });
+  confirmDlg(tr('Publish into a shared project?'), sharedSays(project), tr('Publish')).then((ok) => { if (ok) send(); });
 }
 // The file is in your hand at once: a slip of paper where it was let go, then on its way in.
 function slipIn(names, at) {
@@ -233,7 +233,7 @@ function endDrag() {
 addEventListener('dragenter', (e) => {
   if (!hasFiles(e) || !dropAllowed()) return;
   dragDepth++;
-  $('dragWhere').textContent = currentProject() ? 'Into ' + pathLabel(currentProject()) + (isShared(currentProject()) ? ', a shared project' : ', private') : 'Private until you share it';
+  $('dragWhere').textContent = currentProject() ? tr('Into ') + pathLabel(currentProject()) + (isShared(currentProject()) ? tr(', a shared project') : tr(', private')) : tr('Private until you share it');
   document.body.classList.add('dk-drag');
   $('dragmask').classList.add('on');
   $('dDone').classList.add('over');
@@ -260,7 +260,7 @@ addEventListener('paste', (e) => {
 const RUN = { jobs: [], busy: false, landing: [], first: false };
 
 function slipHtmlFor(name) {
-  return `<p class="fname">${esc(name)}</p><p class="slip-state" role="status">Publishing…</p><div class="prog" aria-hidden="true"><i></i></div>`;
+  return `<p class="fname">${esc(name)}</p><p class="slip-state" role="status">${esc(tr("Publishing…"))}</p><div class="prog" aria-hidden="true"><i></i></div>`;
 }
 function addJob(spec) {
   // The same file chosen again after a try with no answer is the same upload: it is looked for first.
@@ -287,7 +287,7 @@ function setFoot(html) {
   $('doneFoot').innerHTML = html;
   $('doneFoot').hidden = !html;
 }
-const hideButton = '<button class="btn" type="button" data-close>Hide</button>';
+const hideButton = `<button class="btn" type="button" data-close>${esc(tr("Hide"))}</button>`;
 function runTitle(text) {
   $('dDoneT').textContent = text;
   announce(text);
@@ -308,7 +308,7 @@ async function runPublishes(specs, fromForm = false, refused = []) {
   }
   for (const spec of specs) addJob(spec);
   for (const file of refused) addRefused(file);
-  runTitle(RUN.jobs.length === 1 ? 'Publishing…' : 'Publishing ' + RUN.jobs.length + ' files…');
+  runTitle(RUN.jobs.length === 1 ? tr('Publishing…') : tr('Publishing ') + RUN.jobs.length + tr(' files…'));
   setFoot(hideButton);
   openDlg($('dDone'), $('dDoneT'));
   if (joined) return;
@@ -318,14 +318,14 @@ async function sendJob(job) {
   const { spec, el } = job;
   job.state = 'up';
   const bar = qs('.prog i', el), state = qs('.slip-state', el);
-  if (spec.unsure) state.textContent = 'Looking in your library…';
+  if (spec.unsure) state.textContent = tr('Looking in your library…');
   // An uploaded page with a heading or <title> is named after it, as a paste is.
   if (spec.nameTitle && spec.kind === 'inline' && TEXT_TYPES.has(spec.type)) {
     try { spec.content = await spec.file.text(); const g = guessTitle(spec.type, spec.content); if (g) spec.fields.title = g; } catch {}
   }
   return publishOnce(spec, (f) => {
     bar.style.width = Math.round(f * 100) + '%';
-    state.textContent = f < 1 ? 'Uploading ' + Math.floor(f * 100) + '%' : (spec.kind === 'app' ? 'Reading the build…' : 'Publishing…');
+    state.textContent = f < 1 ? tr('Uploading ') + Math.floor(f * 100) + '%' : (spec.kind === 'app' ? tr('Reading the build…') : tr('Publishing…'));
   }, RUN.jobs.length === 1);
 }
 async function drainRun(fromForm) {
@@ -340,8 +340,8 @@ async function drainRun(fromForm) {
       try {
         r = await sendJob(job);
       } catch (err) {
-        noteError('Reading a file failed: ' + err.message);
-        r = { ok: false, status: -1, data: { error: 'This file could not be read. Choose it again.' } };
+        noteError(tr('Reading a file failed: ') + err.message);
+        r = { ok: false, status: -1, data: { error: tr('This file could not be read. Choose it again.') } };
       }
     }
     // A way to what takes the room is offered only when something does.
@@ -398,65 +398,65 @@ function arrived(job, r) {
 
 // The compiler's two refusals, and too many at once, in the owner's words.
 function publishWhy(r) {
-  if (r.data.code === 'react_compiler_limit') return 'This page is too large to build here. Build it as a site and publish it as a zip.';
-  if (r.status === 429) return 'The server is busy right now. Wait a moment, then try again.';
-  if (r.data.code === 'answer_lost') return UNCONFIRMED + ' Look at the file before you send it again.';
+  if (r.data.code === 'react_compiler_limit') return tr('This page is too large to build here. Build it as a site and publish it as a zip.');
+  if (r.status === 429) return tr('The server is busy right now. Wait a moment, then try again.');
+  if (r.data.code === 'answer_lost') return UNCONFIRMED + tr(' Look at the file before you send it again.');
   if (r.status === 0) return NO_CONNECTION;
-  return errText(r, 'Could not publish it');
+  return errText(r, tr('Could not publish it'));
 }
 // What this one needs and what is free, as the server measured them. `way` says that there is
 // something to look at that could make room.
 function noRoomSays(r, spec) {
-  const said = errText(r, 'Not enough room');
+  const said = errText(r, tr('Not enough room'));
   const need = /needs (.+?) and (.+?) of (.+?) is free/.exec(said);
   if (!need) return { text: sentence(said), way: false };
   const [, needs, free, limit] = need;
   const page = !spec.file;
-  const what = page ? 'This page' : 'This file';
+  const what = page ? tr('This page') : tr('This file');
   // Bigger than all the room there is: removing something would not help.
   if (parseFloat(needs) > parseFloat(limit)) return { text: `${what} does not fit. The limit is ${limit.replace('.0 ', ' ')}.`, way: false };
   const way = Object.values(r.parts || {}).some((bytes) => bytes > 0);
   const numbers = needs === free ? `${what} needs a little more than the ${free} you have free.` : `${what} needs ${needs}. You have ${free} free.`;
-  const twice = said.includes('stored twice') ? ' It is stored twice, as you sent it and as the finished page.' : '';
-  return { text: numbers + twice + (page ? ' Make it smaller' : ' Choose a smaller file') + (way ? ', or review what uses your space.' : '.'), way };
+  const twice = said.includes('stored twice') ? tr(' It is stored twice, as you sent it and as the finished page.') : '';
+  return { text: numbers + twice + (page ? tr(' Make it smaller') : tr(' Choose a smaller file')) + (way ? tr(', or review what uses your space.') : '.'), way };
 }
 // What went wrong, in words, and what to do about it.
 function problemOf(r, spec) {
-  const text = errText(r, 'Publish failed');
+  const text = errText(r, tr('Publish failed'));
   // A live file has the name. Nothing was sent, and the person says what happens.
   if (r.conflict) {
     const { slug, same, links } = r.conflict;
-    if (same) return { text: 'This file is already in your library.', actions: [{ label: 'Open file', hash: '#a/' + encodeURIComponent(slug) }, { label: 'Publish a separate copy', choose: 'copy' }] };
+    if (same) return { text: tr('This file is already in your library.'), actions: [{ label: tr('Open file'), hash: '#a/' + encodeURIComponent(slug) }, { label: tr('Publish a separate copy'), choose: 'copy' }] };
     const there = bySlug(slug);
-    return { text: 'A live file has this name' + (there ? ': ' + nameOf(there) + '.' : '.'), actions: [{ label: links ? 'Update the live file' : 'Update it, same link', choose: 'update' }, { label: 'Publish as a new file', choose: 'copy' }] };
+    return { text: tr('A live file has this name') + (there ? ': ' + nameOf(there) + '.' : '.'), actions: [{ label: links ? tr('Update the live file') : tr('Update it, same link'), choose: 'update' }, { label: tr('Publish as a new file'), choose: 'copy' }] };
   }
-  if (r.changed) return { text: r.unsent ? 'This file was changed somewhere else. Nothing was sent.' : LIVE_CHANGED, actions: [{ label: 'Compare versions', compare: r.data.slug }] };
-  const account = hosted() && S.cfg.accountUrl ? [{ label: 'See plans', href: S.cfg.accountUrl }] : [];
-  const retry = { label: 'Try again', retry: true };
-  const look = { label: 'Check the library', check: true };
-  if (r.cancelled) return { text: 'Not published.', actions: [] };
+  if (r.changed) return { text: r.unsent ? tr('This file was changed somewhere else. Nothing was sent.') : LIVE_CHANGED, actions: [{ label: tr('Compare versions'), compare: r.data.slug }] };
+  const account = hosted() && S.cfg.accountUrl ? [{ label: tr('See plans'), href: S.cfg.accountUrl }] : [];
+  const retry = { label: tr('Try again'), retry: true };
+  const look = { label: tr('Check the library'), check: true };
+  if (r.cancelled) return { text: tr('Not published.'), actions: [] };
   // Until the outcome is known nothing here says that it failed, and nothing sends it again unasked.
-  if (r.data.code === 'upload_running') return { text: 'It is still uploading. Check again in a moment.', actions: [{ label: 'Check again', check: true }] };
-  if (r.unreachable) return { text: UNCONFIRMED + ' There is still no connection.', actions: [look] };
+  if (r.data.code === 'upload_running') return { text: tr('It is still uploading. Check again in a moment.'), actions: [{ label: tr('Check again'), check: true }] };
+  if (r.unreachable) return { text: UNCONFIRMED + tr(' There is still no connection.'), actions: [look] };
   // Said before "not confirmed": it is why, and part of the file can be there.
   const full = storageText(r);
-  if (full) return { text: full, actions: hosted() ? [look, { label: 'Report this', report: true }] : [look] };
+  if (full) return { text: full, actions: hosted() ? [look, { label: tr('Report this'), report: true }] : [look] };
   if (r.unsure) return { text: UNCONFIRMED, actions: [look] };
-  if (r.absent) return { text: spec.sent?.replacing ? 'It still has the old version.' : 'It is not in your library.', actions: [retry] };
-  if (r.trash) return { text: 'It was published, and is in Trash now.', actions: [{ label: 'Open Trash', hash: '#trash' }] };
-  if (r.status === 401) return { text: `${spec.name} wasn’t uploaded. Try again.`, actions: [retry, { label: 'Cancel', cancel: true }] };
+  if (r.absent) return { text: spec.sent?.replacing ? tr('It still has the old version.') : tr('It is not in your library.'), actions: [retry] };
+  if (r.trash) return { text: tr('It was published, and is in Trash now.'), actions: [{ label: tr('Open Trash'), hash: '#trash' }] };
+  if (r.status === 401) return { text: `${spec.name} wasn’t uploaded. Try again.`, actions: [retry, { label: tr('Cancel'), cancel: true }] };
   if (r.data.code === 'react_compiler_limit' || r.status === 429) return { text: publishWhy(r), actions: r.status === 429 ? [retry] : [] };
   if (r.status === 0) return { text: NO_CONNECTION, actions: [retry] };
   if (r.data.code === 'no_room_files') {
     const max = /holds (\d+) files/.exec(text);
-    return { text: `Your library is full${max ? ': it holds ' + plural(+max[1], 'file') : ''}. Move one to Trash to make room.`, actions: [{ label: 'Make room', hash: '#room' }, ...account] };
+    return { text: `Your library is full${max ? tr(': it holds ') + plural(+max[1], 'file') : ''}. Move one to Trash to make room.`, actions: [{ label: tr('Make room'), hash: '#room' }, ...account] };
   }
   if (r.data.code === 'no_room_storage') {
     const room = noRoomSays(r, spec);
-    return { text: room.text, actions: [...(room.way ? [{ label: 'Review storage', hash: '#settings/room' }] : []), ...account] };
+    return { text: room.text, actions: [...(room.way ? [{ label: tr('Review storage'), hash: '#settings/room' }] : []), ...account] };
   }
-  if (r.status === 403 && /paused/.test(text)) return { text: hosted() ? 'Uploads are paused.' : sentence(text), actions: hosted() && S.cfg.accountUrl ? [{ label: 'Go to your account', href: S.cfg.accountUrl }] : [] };
-  if (r.status >= 500) return { text: `Something went wrong while publishing ${spec.name}. Check the file before you try again.`, actions: [retry, { label: 'Report this', report: true }] };
+  if (r.status === 403 && /paused/.test(text)) return { text: hosted() ? tr('Uploads are paused.') : sentence(text), actions: hosted() && S.cfg.accountUrl ? [{ label: tr('Go to your account'), href: S.cfg.accountUrl }] : [] };
+  if (r.status >= 500) return { text: `Something went wrong while publishing ${spec.name}. Check the file before you try again.`, actions: [retry, { label: tr('Report this'), report: true }] };
   return { text: sentence(text), actions: r.status === 429 ? [retry] : [] };
 }
 function showFailure(job, r) {
@@ -489,7 +489,7 @@ function showFailure(job, r) {
 }
 // Looks, and then says what is there.
 async function checkUpload(job, button) {
-  const done = busy(button, 'Looking…');
+  const done = busy(button, tr('Looking…'));
   const r = await lookForUpload(job.spec);
   if (r && r.status === 401) return done();
   if (r) keep(job.spec, r);
@@ -507,7 +507,7 @@ async function checkUpload(job, button) {
 async function compareJob(job, slug) {
   await loadData(true);
   const a = bySlug(slug);
-  if (!a) return toast('The file is no longer at this address.', { error: true });
+  if (!a) return toast(tr('The file is no longer at this address.'), { error: true });
   $('dDone').close();
   if (a.type === 'redirect') return go('#a/' + encodeURIComponent(slug));
   const draft = job.spec.file || new File([job.spec.content], slug + '.' + job.spec.type);
@@ -547,7 +547,7 @@ function retryJob(job) {
   job.state = 'wait';
   job.el.className = 'slip';
   job.el.innerHTML = slipHtmlFor(job.spec.name);
-  runTitle('Publishing…');
+  runTitle(tr('Publishing…'));
   setFoot(hideButton);
   $('dDoneT').focus();
   if (!RUN.busy) drainRun(false);
@@ -605,16 +605,16 @@ async function finishRun() {
   const waiting = failed.filter((j) => j.signedOut && !j.unsure).length;
   const chooses = failed.filter((j) => j.waits).length;
   const refusedCount = failed.length - unsure.length - waiting - chooses;
-  const others = (chooses ? ', ' + chooses + ' waiting for you' : '') + (refusedCount ? ', ' + refusedCount + ' didn’t' : '') + (waiting ? ', ' + waiting + ' not uploaded' : '') + (unsure.length ? ', ' + unsure.length + ' not confirmed' : '');
-  const title = !done.length ? (unsure.length ? 'Not confirmed yet' : every('signedOut') ? 'Not uploaded' : every('absent') ? (failed.every((j) => j.spec.sent?.replacing) ? 'Not updated' : 'Not in your library') : every('trash') ? 'In Trash'
-    : chooses === failed.length ? (failed.every((j) => j.waits === 'same') ? 'Nothing new to publish' : 'Choose what to do') : every('changed') ? 'Not confirmed' : 'Nothing was published')
-    : broken.length && done.length === 1 && !failed.length ? 'Published, but it cannot be shown yet'
-      : broken.length ? done.length + ' published, ' + broken.length + ' cannot be shown yet' + others
+  const others = (chooses ? ', ' + chooses + tr(' waiting for you') : '') + (refusedCount ? ', ' + refusedCount + ' didn’t' : '') + (waiting ? ', ' + waiting + tr(' not uploaded') : '') + (unsure.length ? ', ' + unsure.length + tr(' not confirmed') : '');
+  const title = !done.length ? (unsure.length ? tr('Not confirmed yet') : every('signedOut') ? tr('Not uploaded') : every('absent') ? (failed.every((j) => j.spec.sent?.replacing) ? tr('Not updated') : tr('Not in your library')) : every('trash') ? tr('In Trash')
+    : chooses === failed.length ? (failed.every((j) => j.waits === 'same') ? tr('Nothing new to publish') : tr('Choose what to do')) : every('changed') ? tr('Not confirmed') : tr('Nothing was published'))
+    : broken.length && done.length === 1 && !failed.length ? tr('Published, but it cannot be shown yet')
+      : broken.length ? done.length + tr(' published, ') + broken.length + tr(' cannot be shown yet') + others
         : failed.length ? done.length + ' published' + others
-          : done.length > 1 ? done.length + ' files are live'
-            : done[0].found ? (done[0].replaced ? 'Your version is live.' : 'It is in your library')
-              : done[0].replaced ? (done[0].stays ? 'Updated the live file.' : 'Updated. Same link.')
-                : first ? 'Your first ' + nounOf(done[0].spec.type) + ' is live' : 'Your ' + nounOf(done[0].spec.type) + ' is live';
+          : done.length > 1 ? done.length + tr(' files are live')
+            : done[0].found ? (done[0].replaced ? tr('Your version is live.') : tr('It is in your library'))
+              : done[0].replaced ? (done[0].stays ? tr('Updated the live file.') : tr('Updated. Same link.'))
+                : first ? tr('Your first ') + nounOf(done[0].spec.type) + tr(' is live') : tr('Your ') + nounOf(done[0].spec.type) + tr(' is live');
   runTitle(title);
   if (done.length === 1 && !done[0].replaced && !broken.length && !failed.length) $('dDoneT').insertAdjacentHTML('afterbegin', flameSvg);
   setFoot(done.length - broken.length > 1 ? `<button class="btn btn-blue" type="button" data-copyall>${ic('copy')}${copyAllWords()}</button>` : '');
@@ -636,19 +636,19 @@ async function finishRun() {
   // The dialog was put away while this ran: the result is not lost.
   land();
   if (failed.length) {
-    const said = unsure.length ? (failed.length === 1 ? 'We could not confirm the upload of ' + failed[0].spec.name + '.' : 'We could not confirm every upload.')
-      : chooses === failed.length ? (chooses === 1 ? failed[0].spec.name + ' is waiting for your choice.' : chooses + ' files are waiting for your choice.')
-      : failed.length === 1 ? failed[0].spec.name + ' was not published.' : failed.length + ' files were not published.';
-    return readyToast(said, 'Show', () => openDlg($('dDone'), $('dDoneT')), true);
+    const said = unsure.length ? (failed.length === 1 ? tr('We could not confirm the upload of ') + failed[0].spec.name + '.' : tr('We could not confirm every upload.'))
+      : chooses === failed.length ? (chooses === 1 ? failed[0].spec.name + tr(' is waiting for your choice.') : chooses + tr(' files are waiting for your choice.'))
+      : failed.length === 1 ? failed[0].spec.name + tr(' was not published.') : failed.length + tr(' files were not published.');
+    return readyToast(said, tr('Show'), () => openDlg($('dDone'), $('dDoneT')), true);
   }
-  if (done.length > 1) return readyToast(done.length + ' files are ready.', 'Show', () => openDlg($('dDone'), $('dDoneT')));
-  if (broken.length) return readyToast(broken.length === 1 ? '“' + broken[0].spec.name + '” was published, but it cannot be shown yet.' : broken.length + ' pages cannot be shown yet.', 'Show', () => openDlg($('dDone'), $('dDoneT')));
+  if (done.length > 1) return readyToast(done.length + tr(' files are ready.'), tr('Show'), () => openDlg($('dDone'), $('dDoneT')));
+  if (broken.length) return readyToast(broken.length === 1 ? '“' + broken[0].spec.name + tr('” was published, but it cannot be shown yet.') : broken.length + tr(' pages cannot be shown yet.'), tr('Show'), () => openDlg($('dDone'), $('dDoneT')));
   if (done.length) {
     const a = bySlug(done[0].slug) || { slug: done[0].slug }, url = shareUrlFor(a, done[0].url);
-    readyToast('“' + labelOf(a) + '” is ready.' + (done[0].note ? ' ' + done[0].note : ''), liveWords(a, url), (button) => { const ready = lasting(a, url); ready.then(noteCopied); copyInto(button, ready, liveWords(a, url)).then((ok) => { if (ok) ready.then((got) => offerFirst(a, got)); }); });
+    readyToast('“' + labelOf(a) + tr('” is ready.') + (done[0].note ? ' ' + done[0].note : ''), liveWords(a, url), (button) => { const ready = lasting(a, url); ready.then(noteCopied); copyInto(button, ready, liveWords(a, url)).then((ok) => { if (ok) ready.then((got) => offerFirst(a, got)); }); });
   }
 }
-const nounOf = (type) => (['html', 'md', 'jsx', 'tsx'].includes(type) ? 'page' : type === 'zip' ? 'site' : type === 'redirect' ? 'short link' : type === 'image' ? 'picture' : 'file');
+const nounOf = (type) => (['html', 'md', 'jsx', 'tsx'].includes(type) ? 'page' : type === 'zip' ? 'site' : type === 'redirect' ? tr('short link') : type === 'image' ? 'picture' : 'file');
 
 // The new cards land when the dialog is out of the way, not behind it.
 function land() {
@@ -665,7 +665,7 @@ $('dDone').addEventListener('closed', () => {
   $('dDone').classList.remove('flare', 'over');
   // Closed by the sign-in screen, not by the person.
   if (document.body.dataset.state !== 'app') return;
-  if (RUN.busy) return toast('Still publishing. You’ll see it here when it’s ready.');
+  if (RUN.busy) return toast(tr('Still publishing. You’ll see it here when it’s ready.'));
   land();
 });
 
@@ -673,7 +673,7 @@ function readyToast(text, label, act, failed) {
   const row = document.createElement('div');
   row.className = 'toast on ready' + (failed ? ' err' : '');
   row.setAttribute('role', 'status');
-  row.innerHTML = `<span class="dot"></span><span class="msg"></span><button class="btn sm" type="button" data-a></button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="Dismiss">${ic('x')}</button>`;
+  row.innerHTML = `<span class="dot"></span><span class="msg"></span><button class="btn sm" type="button" data-a></button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="${esc(tr("Dismiss"))}">${ic('x')}</button>`;
   qs('.msg', row).textContent = text;
   const action = qs('[data-a]', row);
   action.textContent = label;
@@ -694,19 +694,19 @@ function shareUrlFor(a, minted) {
 // `many` when it is said of more than one link.
 function whoLine(a, url, many = canAsk(a)) {
   const file = a.expiresAt ? Date.parse(a.expiresAt) : NaN;
-  const fileEnds = Number.isFinite(file) ? ' The file ends on ' + linkDay(file) + '.' : '';
-  const link = many ? 'one of these links' : 'this link';
+  const fileEnds = Number.isFinite(file) ? tr(' The file ends on ') + linkDay(file) + '.' : '';
+  const link = many ? tr('one of these links') : tr('this link');
   // With two links there is no one end to say here: each link says its own, beside its button.
   if (canAsk(a)) {
-    if (a.visibility === 'password') return 'People with the live link also need the password. Send it separately.';
-    return 'Anyone with ' + link + ' can open it' + (a.visibility === 'private' ? ', also if it is forwarded.' : '.');
+    if (a.visibility === 'password') return tr('People with the live link also need the password. Send it separately.');
+    return tr('Anyone with ') + link + tr(' can open it') + (a.visibility === 'private' ? tr(', also if it is forwarded.') : '.');
   }
   if (a.visibility === 'private') {
     const ends = [keyExpiry(url), file].filter(Number.isFinite);
-    return 'Anyone with ' + link + ' can open it, also if it is forwarded.' + (ends.length ? ' Links you copy today end on ' + linkDay(Math.min(...ends)) + '.' : '');
+    return tr('Anyone with ') + link + tr(' can open it, also if it is forwarded.') + (ends.length ? tr(' Links you copy today end on ') + linkDay(Math.min(...ends)) + '.' : '');
   }
-  if (a.visibility === 'password') return 'People with the link also need the password. Send it separately.' + fileEnds;
-  return 'Anyone with the link can open it.' + fileEnds;
+  if (a.visibility === 'password') return tr('People with the link also need the password. Send it separately.') + fileEnds;
+  return tr('Anyone with the link can open it.') + fileEnds;
 }
 // A publish answers with a link of the usual length. A private file that ends later gets one that
 // lasts as long as the file does.
@@ -714,7 +714,7 @@ function lasting(a, url) {
   const short = a.visibility === 'private' && linkDaysFor(a) && !(keyExpiry(url) >= Date.parse(a.expiresAt));
   return short ? mintLink(a).catch(() => url) : Promise.resolve(url);
 }
-const copyAllWords = () => (localServer() ? 'Copy all for testing' : 'Copy all links');
+const copyAllWords = () => (localServer() ? tr('Copy all for testing') : tr('Copy all links'));
 // "Copy link" turns into "Copied" where it stands, without changing size. `url` may still be on its way.
 function copyInto(button, url, label, message) {
   return copyText(url).then((ok) => {
@@ -742,7 +742,7 @@ function offerSender() {
   row.id = 'senderLine';
   row.className = dialog ? 'sender-line' : 'toast on ready sender-line';
   row.setAttribute('role', 'status');
-  row.innerHTML = `<span class="msg">Your client sees the Dropkiln logo, not your name. <a href="#settings/brand">Add your name and logo</a></span><button class="btn btn-ghost sm ib" type="button" aria-label="Close">${ic('x')}</button>`;
+  row.innerHTML = `<span class="msg">${esc(tr("Your client sees the Dropkiln logo, not your name."))} <a href="#settings/brand">${esc(tr("Add your name and logo"))}</a></span><button class="btn btn-ghost sm ib" type="button" aria-label="${esc(tr("Close"))}">${ic('x')}</button>`;
   const close = () => { row.remove(); markSeen('sender'); };
   row._done = () => row.remove();
   qs('button', row).addEventListener('click', close);
@@ -763,11 +763,11 @@ function offerFirst(a, url) {
   row.className = (dialog ? '' : 'toast on ready ') + 'sender-line first-message';
   row.setAttribute('role', 'status');
   // A review link opens without the password, so only the file's own address says there is one.
-  const asks = a.visibility === 'password' && url === canonicalLink(a) ? ' It asks for a password, which I send separately.' : '';
+  const asks = a.visibility === 'password' && url === canonicalLink(a) ? tr(' It asks for a password, which I send separately.') : '';
   // The link ends its own line: a full stop right after it could be taken as part of it.
-  const message = 'Here is ' + titleOf(a) + ': ' + url + '\nIt opens in your browser, no account needed.' + asks;
-  row.innerHTML = `<span class="msg">Sending it to somebody?</span><button class="btn sm" type="button" data-say>${ic('note')}Copy with a message</button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="Close">${ic('x')}</button>`;
-  qs('[data-say]', row).addEventListener('click', () => copyText(message).then((ok) => { if (!ok) copyByHand(message, 'Message'); else announce('Message copied.'); }));
+  const message = tr('Here is ') + titleOf(a) + ': ' + url + tr('\nIt opens in your browser, no account needed.') + asks;
+  row.innerHTML = `<span class="msg">${esc(tr("Sending it to somebody?"))}</span><button class="btn sm" type="button" data-say>${ic('note')}${esc(tr("Copy with a message"))}</button><button class="btn btn-ghost sm ib" type="button" data-x aria-label="${esc(tr("Close"))}">${ic('x')}</button>`;
+  qs('[data-say]', row).addEventListener('click', () => copyText(message).then((ok) => { if (!ok) copyByHand(message, tr('Message')); else announce(tr('Message copied.')); }));
   row._done = () => row.remove();
   qs('[data-x]', row).addEventListener('click', () => row.remove());
   if (dialog) intoDialog(dialog, row);
@@ -813,13 +813,13 @@ function fillTicket(el, a, mintedUrl, replaced, opts) {
   el.className = 'result' + (moment ? ' moment-' + moment : '');
   const copyButton = `<button class="btn btn-blue" type="button" data-tcopy>${ic('copy')}${liveWords(a, url)}</button>`;
   const shareButton = navigator.share && TOUCH ? `<button class="btn" type="button" data-tshare>${ic('share')}${shareWords(a)}</button>` : '';
-  const bothButton = opts.password && a.visibility === 'password' ? `<button class="btn result-both" type="button" data-tboth>${ic('key')}Copy link and password</button>` : '';
+  const bothButton = opts.password && a.visibility === 'password' ? `<button class="btn result-both" type="button" data-tboth>${ic('key')}${esc(tr("Copy link and password"))}</button>` : '';
   // The dialog's title already says that the link is the same. Links left behind say what to send instead.
   el.innerHTML = `<div class="stage"><div class="page"><div class="pv" aria-hidden="true">${miniature(a)}</div></div>${moment === 'first' ? `<div class="stage-kiln">${kilnSvg('fed')}</div>` : ''}</div>
     <div class="result-name"><p class="result-title" dir="auto">${esc(titleOf(a))}</p><p class="result-file">${esc(fileName(a))}</p></div>
     ${opts.stays ? '' : `${ask ? `<div class="result-links">${linkPairs(a, { url, live: copyButton + shareButton, review: `<button class="btn" type="button" data-tanswer>${ic('note')}${REVIEW_WORDS}</button>` })}</div>` : ''}<div class="result-acts">${ask ? bothButton : copyButton + shareButton + bothButton}</div>`}
     <p class="result-who">${esc(whoLine(a, url))}</p>
-    <p class="result-change"><a data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">Open</a><span aria-hidden="true">&nbsp;·&nbsp;</span><a href="#a/${encodeURIComponent(a.slug)}" data-close>Change who can open it</a></p>
+    <p class="result-change"><a data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">${esc(tr("Open"))}</a><span aria-hidden="true">&nbsp;·&nbsp;</span><a href="#a/${encodeURIComponent(a.slug)}" data-close>${esc(tr("Change who can open it"))}</a></p>
     ${here ? reachNote(here) : ''}`;
   const copy = qs('[data-tcopy]', el);
   if (copy) copy.addEventListener('click', () => { ready.then(noteCopied); copyInto(copy, ready, liveWords(a, url), () => copyMessage(a, url)).then((ok) => { if (ok) offerFirst(a, url); }); });
@@ -835,10 +835,10 @@ function fillTicket(el, a, mintedUrl, replaced, opts) {
   if (answer) answer.addEventListener('click', () => askForAnswer(bySlug(a.slug) || a, answer));
   openWithKey(qs('[data-topen]', el), a);
   const both = qs('[data-tboth]', el);
-  if (both) both.addEventListener('click', () => copyInto(both, linkAndPassword(url, opts.password), 'Copy link and password', 'Link and password copied, on two lines.'));
+  if (both) both.addEventListener('click', () => copyInto(both, linkAndPassword(url, opts.password), tr('Copy link and password'), tr('Link and password copied, on two lines.')));
   const share = qs('[data-tshare]', el);
   if (share) share.addEventListener('click', () => navigator.share({ title: titleOf(a), url }).then(() => { noteCopied(url); offerSender(); }, () => {}));
-  if (replaced && !opts.stays) qs('.result-acts', el).insertAdjacentHTML('beforeend', `<button class="btn" type="button" data-tmessage>${ic('note')}Copy a message</button>`);
+  if (replaced && !opts.stays) qs('.result-acts', el).insertAdjacentHTML('beforeend', `<button class="btn" type="button" data-tmessage>${ic('note')}${esc(tr("Copy a message"))}</button>`);
   qs('[data-tmessage]', el)?.addEventListener('click', () => copyMessageFor(bySlug(a.slug) || a));
   paintPage(qs('.page', el), a, opts.source);
 }
@@ -851,9 +851,9 @@ function fillRow(el, a, mintedUrl, replaced, stays) {
     const two = canAsk(a) && !stays, at = two && liveEnd(a, url);
     return { who: whoLine(a, url, true), two, live: at ? linkDay(at) : '', review: two ? linkDay(REVIEW_ENDS.get(a.slug) || reviewEnds(a)) : '' };
   };
-  el.innerHTML = `<p class="result-title" dir="auto">${esc(titleOf(a))}</p><p class="fname">${esc(fileName(a))}${replaced ? ' ·\u00a0new version, same link' : ''}</p>
+  el.innerHTML = `<p class="result-title" dir="auto">${esc(titleOf(a))}</p><p class="fname">${esc(fileName(a))}${replaced ? tr(' ·\u00a0new version, same link') : ''}</p>
     <p class="result-who" hidden></p>
-    <div class="slip-acts">${stays ? '' : `<button class="btn sm" type="button" data-tcopy>${liveWords(a, url)}</button>${canAsk(a) ? `<button class="btn sm btn-ghost" type="button" data-tanswer>${REVIEW_WORDS}</button>` : ''}`}<a class="btn sm btn-ghost" data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">Open</a></div>`;
+    <div class="slip-acts">${stays ? '' : `<button class="btn sm" type="button" data-tcopy>${liveWords(a, url)}</button>${canAsk(a) ? `<button class="btn sm btn-ghost" type="button" data-tanswer>${REVIEW_WORDS}</button>` : ''}`}<a class="btn sm btn-ghost" data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">${esc(tr("Open"))}</a></div>`;
   el.dataset.url = url;
   if (stays) qs('.slip-acts', el).before(leftLinks(a, stays));
   const copy = qs('[data-tcopy]', el);
@@ -877,7 +877,7 @@ function saySeveral() {
   });
   const box = document.createElement('div');
   box.className = 'result-shared';
-  if (rows.some((el) => el.undescribed)) all.push('To say what a picture shows, for a client who cannot see it, open it and look under Details.');
+  if (rows.some((el) => el.undescribed)) all.push(tr('To say what a picture shows, for a client who cannot see it, open it and look under Details.'));
   box.innerHTML = all.map((words) => `<p>${esc(words)}</p>`).join('') + (facts.some((f) => f.two) ? hearsLine() : '');
   if (box.innerHTML) $('tickets').append(box);
 }
@@ -887,8 +887,8 @@ function offerWords(el, a) {
   const form = document.createElement('form');
   form.className = 'result-words';
   form.noValidate = true;
-  form.innerHTML = `<label for="wordsNow">What does the picture show?</label><p class="hint" id="wordsNowSays">Read out to a client who cannot see it.</p>
-    <div class="with-btn"><input type="text" id="wordsNow" maxlength="300" autocomplete="off" aria-describedby="wordsNowSays"><button class="btn" type="submit">Save</button></div><p class="err" role="alert"></p>`;
+  form.innerHTML = `<label for="wordsNow">${esc(tr("What does the picture show?"))}</label><p class="hint" id="wordsNowSays">${esc(tr("Read out to a client who cannot see it."))}</p>
+    <div class="with-btn"><input type="text" id="wordsNow" maxlength="300" autocomplete="off" aria-describedby="wordsNowSays"><button class="btn" type="submit">${esc(tr("Save"))}</button></div><p class="err" role="alert"></p>`;
   // Last, so nothing above it moves and the links stay the first thing to press.
   el.append(form);
   const input = qs('input', form);
@@ -896,15 +896,15 @@ function offerWords(el, a) {
     e.preventDefault();
     const alt = input.value.trim();
     if (!alt) return input.focus();
-    const done = busy(qs('button', form), 'Saving…');
+    const done = busy(qs('button', form), tr('Saving…'));
     const r = await api('PATCH', fileApi(a), { alt });
     done();
-    if (!r.ok) { qs('.err', form).textContent = errText(r, 'Could not save. Try again.'); return; }
+    if (!r.ok) { qs('.err', form).textContent = errText(r, tr('Could not save. Try again.')); return; }
     const live = bySlug(a.slug);
     if (live) live.alt = alt;
     const held = form.contains(document.activeElement);
-    form.innerHTML = '<p class="hint">Saved. A client who cannot see the picture hears it.</p>';
-    announce('Description saved.');
+    form.innerHTML = `<p class="hint">${esc(tr("Saved. A client who cannot see the picture hears it."))}</p>`;
+    announce(tr('Description saved.'));
     if (held) qs('[data-tcopy]', el)?.focus({ preventScroll: true });
   });
   $('dDone').addEventListener('closed', () => form.remove(), { once: true });
@@ -916,10 +916,10 @@ function fillBroken(el, a, mintedUrl, problem, alone) {
   el.innerHTML = `<div class="result-name"><p class="result-title">${esc(titleOf(a))}</p><p class="result-file">${esc(fileName(a))}</p></div>
     <p class="result-problem" role="alert">${esc(problem)}</p>
     <div class="${alone ? 'result-acts' : 'slip-acts'}">
-      <button class="btn ${alone ? 'btn-blue' : 'sm'}" type="button" data-tfix>${ic('upload')}Send a fixed version</button>
-      <a class="btn ${alone ? '' : 'sm btn-ghost'}" data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">${ic('open')}Open</a>
+      <button class="btn ${alone ? 'btn-blue' : 'sm'}" type="button" data-tfix>${ic('upload')}${esc(tr("Send a fixed version"))}</button>
+      <a class="btn ${alone ? '' : 'sm btn-ghost'}" data-topen href="${esc(needsKey(a) ? url : canonicalLink(a))}" target="_blank" rel="noopener noreferrer">${ic('open')}${esc(tr("Open"))}</a>
     </div>
-    ${alone ? '<p class="result-who">The link stays the same when you send it.</p>' : ''}`;
+    ${alone ? `<p class="result-who">${esc(tr("The link stays the same when you send it."))}</p>` : ''}`;
   openWithKey(qs('[data-topen]', el), a);
   qs('[data-tfix]', el).addEventListener('click', () => {
     $('dDone').close();
@@ -932,16 +932,16 @@ function loadsLine(loads) {
   if (!loads || !loads.length) return '';
   const names = [...new Set(loads.map((l) => l.name).filter((n) => !/^[a-z]+:/i.test(n)))];
   const hosts = [...new Set(loads.map((l) => l.host))];
-  const list = (items) => (items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : items[0]);
+  const list = (items) => (items.length > 1 ? items.slice(0, -1).join(', ') + tr(' and ') + items[items.length - 1] : items[0]);
   const what = !names.length ? 'code' : names.length > 3 ? plural(names.length, 'library', 'libraries') : list(names);
-  return 'This page loads ' + what + ' from ' + list(hosts) + '. A reader whose network blocks it sees “Try again”.';
+  return tr('This page loads ') + what + tr(' from ') + list(hosts) + tr('. A reader whose network blocks it sees “Try again”.');
 }
 $('doneFoot').addEventListener('click', (e) => {
   const all = e.target.closest('[data-copyall]');
   if (!all) return;
   const urls = qsa('#tickets [data-url]').map((el) => el.dataset.url);
   urls.forEach(noteCopied);
-  copyInto(all, urls.join('\n'), copyAllWords(), localServer() ? 'Copied for testing.' : 'Links copied.').then((ok) => { if (ok) offerSender(); });
+  copyInto(all, urls.join('\n'), copyAllWords(), localServer() ? tr('Copied for testing.') : tr('Links copied.')).then((ok) => { if (ok) offerSender(); });
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -972,8 +972,8 @@ undoToast = function undoWithOutline(msg, action, opts) {
 function monthSays({ files, pages, answers, yes }) {
   const parts = [plural(files, pages ? 'page' : 'file')];
   if (answers) parts.push(plural(answers, 'answer'));
-  if (yes) parts.push(answers === 1 ? 'a yes' : yes + ' of them yes');
-  return 'Your first month: ' + parts.join(', ') + '.';
+  if (yes) parts.push(answers === 1 ? tr('a yes') : yes + tr(' of them yes'));
+  return tr('Your first month: ') + parts.join(', ') + '.';
 }
 // Answers first, then what ends, then what arrived. Answers and endings are said on any visit; put
 // away, the strip comes back when another answer arrives. The line about the first month is said on
@@ -991,20 +991,20 @@ function welcomeBack() {
   const month = START.info && START.info.month;
   if (!answers && !links.length && !files && !fresh && !month) return '';
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(since).setHours(0, 0, 0, 0)) / DAY);
-  const when = days <= 1 ? 'yesterday' : days < 7 ? new Intl.DateTimeFormat('en', { weekday: 'long' }).format(since) : longDate.format(since);
+  const when = days <= 1 ? tr('yesterday') : days < 7 ? new Intl.DateTimeFormat(uiLanguage, { weekday: 'long' }).format(since) : longDate.format(since);
   const soon = (words) => `<a href="#expiring" data-soon>${words}</a>`;
   // One answer is waiting: go to it, not to a list with one card.
   const one = answers === 1 && S.items.find(unreadOf);
   const parts = [
-    answers ? `<a class="answered" ${one ? `href="#a/${encodeURIComponent(one.slug)}" data-notes="${esc(one.slug)}"` : 'href="#answers"'}>${plural(answers, 'answer')} from ${answers === 1 ? 'a client' : 'clients'}</a>` : '',
-    links.length === 1 ? `<span>${soon('1 link you sent ends ' + esc(dayWords(ts(links[0].linkEndsAt))))}: <span dir="auto">${esc(labelOf(links[0]))}</span> <button class="btn sm" type="button" data-renew="${esc(links[0].slug)}" aria-label="Copy a new link of ${esc(nameOf(links[0]))}">Copy a new one</button></span>`
-      : links.length ? soon(links.length + ' links you sent end this week') : '',
-    files ? soon(plural(files, 'file') + (files === 1 ? ' ends' : ' end') + ' this week') : '',
+    answers ? `<a class="answered" ${one ? `href="#a/${encodeURIComponent(one.slug)}" data-notes="${esc(one.slug)}"` : 'href="#answers"'}>${plural(answers, 'answer')} from ${answers === 1 ? tr('a client') : 'clients'}</a>` : '',
+    links.length === 1 ? `<span>${soon(tr('1 link you sent ends ') + esc(dayWords(ts(links[0].linkEndsAt))))}: <span dir="auto">${esc(labelOf(links[0]))}</span> <button class="btn sm" type="button" data-renew="${esc(links[0].slug)}" aria-label="Copy a new link of ${esc(nameOf(links[0]))}">${esc(tr("Copy a new one"))}</button></span>`
+      : links.length ? soon(links.length + tr(' links you sent end this week')) : '',
+    files ? soon(plural(files, 'file') + (files === 1 ? ' ends' : ' end') + tr(' this week')) : '',
     fresh ? `<span>${fresh} new since ${esc(when)}</span>` : '',
   ].filter(Boolean);
   const back = returned || month;
   const first = month ? `<span class="first-month">${flameSvg}<span>${monthSays(month)}</span></span>` : '';
-  return `<div class="welcome"><h2${back ? '' : ' class="sr"'}>${back ? 'Welcome back' : 'For you'}</h2><p>${parts.join(' <span aria-hidden="true">·</span> ')}${first}</p><button class="btn btn-ghost sm ib" type="button" data-welcome-x aria-label="Dismiss">${ic('x')}</button></div>`;
+  return `<div class="welcome"><h2${back ? '' : ' class="sr"'}>${back ? tr('Welcome back') : tr('For you')}</h2><p>${parts.join(' <span aria-hidden="true">·</span> ')}${first}</p><button class="btn btn-ghost sm ib" type="button" data-welcome-x aria-label="${esc(tr("Dismiss"))}">${ic('x')}</button></div>`;
 }
 // The newest file that opens. The first two steps are about it, and name it.
 const stepFile = () => S.items.filter((a) => !a.disabled && !expired(a) && a.shows !== false && a.type !== 'redirect').sort((x, y) => ts(y.createdAt) - ts(x.createdAt))[0] || S.items[0];
@@ -1020,17 +1020,18 @@ function nextSteps() {
   const url = canonicalLink(a);
   // Copying is not looking: the step is ticked only by the person who looked.
   const tried = START.copied === a.slug
-    ? ['Copied. Open ' + name + ' in a private window, then say so here', '<button class="btn sm" type="button" data-step="seen">I saw it</button>']
-    : ['Open ' + name + ' in a private window to see what others see', `<button class="btn sm" type="button" data-step="try">${liveWords(a, url)}</button>`];
+    ? [tr('Copied. Open ') + name + tr(' in a private window, then say so here'), `<button class="btn sm" type="button" data-step="seen">${esc(tr("I saw it"))}</button>`]
+    : [tr('Open ') + name + tr(' in a private window to see what others see'), `<button class="btn sm" type="button" data-step="try">${liveWords(a, url)}</button>`];
   const rows = [
     tried,
-    [(TOUCH ? 'Choose a ' : 'Drop a ') + (app ? 'new build' : 'new version') + ' of ' + name + '. The link stays the same', `<button class="btn sm" type="button" data-step="version">${TOUCH ? 'Choose file' : 'Open'}</button>`],
-    ['Publish from your agent or terminal', '<a class="btn sm" href="#connect">Connect</a>'],
-    ['Put your name on what clients see', `<form class="step-name" data-name-form novalidate><input type="text" id="stepName" maxlength="40" autocomplete="organization" aria-label="Your name or business name" placeholder="Name or business" value="${esc(START.name || '')}"><button class="btn sm" type="submit">Save</button><span class="err" id="stepNameErr" role="alert"></span></form>`],
+    [tr(TOUCH ? 'Choose a new {type} of {name}. The link stays the same' : 'Drop a new {type} of {name}. The link stays the same',
+      { type: app ? tr('build') : tr('version'), name }), `<button class="btn sm" type="button" data-step="version">${TOUCH ? tr('Choose file') : tr('Open')}</button>`],
+    [tr('Publish from your agent or terminal'), `<a class="btn sm" href="#connect">${esc(tr("Connect"))}</a>`],
+    [tr('Put your name on what clients see'), `<form class="step-name" data-name-form novalidate><input type="text" id="stepName" maxlength="40" autocomplete="organization" aria-label="${esc(tr("Your name or business name"))}" placeholder="${esc(tr("Name or business"))}" value="${esc(START.name || '')}"><button class="btn sm" type="submit">${esc(tr("Save"))}</button><span class="err" id="stepNameErr" role="alert"></span></form>`],
   ];
   return `<section class="next-strip" aria-labelledby="nextT">
-    <div class="next-head"><h2 id="nextT" tabindex="-1">Next, if you like</h2><button class="btn btn-ghost sm" type="button" data-next-hide>Hide</button></div>
-    <ol>${rows.map(([text, action], i) => `<li class="${done[i] ? 'done' : ''}"><span class="tick" aria-hidden="true">${done[i] ? ic('check') : ''}</span><span class="what">${esc(text)}${done[i] ? '<span class="sr"> (done)</span>' : ''}</span>${done[i] ? '' : action}</li>`).join('')}</ol>
+    <div class="next-head"><h2 id="nextT" tabindex="-1">${esc(tr("Next, if you like"))}</h2><button class="btn btn-ghost sm" type="button" data-next-hide>${esc(tr("Hide"))}</button></div>
+    <ol>${rows.map(([text, action], i) => `<li class="${done[i] ? 'done' : ''}"><span class="tick" aria-hidden="true">${done[i] ? ic('check') : ''}</span><span class="what">${esc(text)}${done[i] ? `<span class="sr"> ${esc(tr("(done)"))}</span>` : ''}</span>${done[i] ? '' : action}</li>`).join('')}</ol>
   </section>`;
 }
 $('startTop').addEventListener('input', (e) => {
@@ -1043,17 +1044,17 @@ $('startTop').addEventListener('submit', async (e) => {
   const form = e.target, input = qs('#stepName');
   if (form.dataset.busy) return;
   const name = input.value.trim();
-  if (!name) { qs('#stepNameErr').textContent = 'Type the name your clients know you by.'; return input.focus(); }
+  if (!name) { qs('#stepNameErr').textContent = tr('Type the name your clients know you by.'); return input.focus(); }
   form.dataset.busy = '1';
-  const stop = busy(qs('button', form), 'Saving…');
+  const stop = busy(qs('button', form), tr('Saving…'));
   const r = await api('PUT', '/api/config', { branding: { productName: name } });
   stop();
   delete form.dataset.busy;
-  if (!r.ok) { qs('#stepNameErr').textContent = 'Not saved. Your name is still here. Press Save again.'; return input.focus(); }
+  if (!r.ok) { qs('#stepNameErr').textContent = tr('Not saved. Your name is still here. Press Save again.'); return input.focus(); }
   adoptConfig(r.data);
   renderStart();
   $('main').focus({ preventScroll: true });
-  toast('Saved. Clients see your name the next time they open a link.');
+  toast(tr('Saved. Clients see your name the next time they open a link.'));
 });
 function renderStart() {
   if (firstShowing()) renderFirst();
@@ -1082,12 +1083,12 @@ $('startTop').addEventListener('click', async (e) => {
   }
   if (e.target.closest('[data-next-hide]')) {
     const r = await api('PUT', '/api/start', { hidden: true });
-    if (!r.ok) return toast(errText(r, 'Could not hide this'), { error: true });
+    if (!r.ok) return toast(errText(r, tr('Could not hide this')), { error: true });
     START.info.hidden = true;
     START.forced = false;
     renderStart();
     $('main').focus({ preventScroll: true });
-    return toast('Hidden. Help and feedback brings it back.');
+    return toast(tr('Hidden. Help and feedback brings it back.'));
   }
   const step = e.target.closest('[data-step]');
   if (!step) return;
@@ -1100,8 +1101,8 @@ $('startTop').addEventListener('click', async (e) => {
   }
   const url = a.visibility === 'private' ? mintLink(a) : Promise.resolve(canonicalLink(a));
   url.catch(() => {});
-  if (!await copyText(url)) return url.then((u) => copyByHand(u), () => toast('Could not make the link of ' + nameOf(a) + '. Nothing changed. Press again.', { error: true }));
-  toast('Copied the link of ' + nameOf(a) + '. Paste it into a private window.');
+  if (!await copyText(url)) return url.then((u) => copyByHand(u), () => toast(tr('Could not make the link of ') + nameOf(a) + tr('. Nothing changed. Press again.'), { error: true }));
+  toast(tr('Copied the link of ') + nameOf(a) + tr('. Paste it into a private window.'));
   START.copied = a.slug;
   renderStart();
   qs('#startTop [data-step=seen]')?.focus({ preventScroll: true });
@@ -1111,23 +1112,23 @@ $('startTop').addEventListener('click', async (e) => {
 // Help and feedback
 // ---------------------------------------------------------------------------------------------
 const PROMPTS = {
-  bug: 'What happened, and what did you expect?',
-  idea: 'What would you like to do, and how would it help?',
-  question: 'What would you like to know?',
+  bug: tr('What happened, and what did you expect?'),
+  idea: tr('What would you like to do, and how would it help?'),
+  question: tr('What would you like to know?'),
 };
 const DRAFT_KEY = 'dk-feedback';
 const kindNow = () => (qs('input[name=helpKind]:checked') || {}).value || 'bug';
 function pageName() {
-  const names = { library: 'Library', project: 'Project', file: 'File page', connect: 'Connect', settings: 'Settings', trash: 'Trash' };
-  if (firstShowing()) return 'Empty library';
-  return names[S.route.name] || views.get(S.route.name)?.label || 'Library';
+  const names = { library: tr('Library'), project: tr('Project'), file: tr('File page'), connect: tr('Connect'), settings: tr('Settings'), trash: tr('Trash') };
+  if (firstShowing()) return tr('Empty library');
+  return names[S.route.name] || views.get(S.route.name)?.label || tr('Library');
 }
 function browserName() {
   const ua = navigator.userAgent;
   const found = [['Edge', /Edg\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
     .map(([name, re]) => [name, re.exec(ua)]).find(([, m]) => m);
   const system = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'unknown system';
-  return (found ? found[0] + ' ' + found[1][1] : 'Unknown browser') + ', ' + system;
+  return (found ? found[0] + ' ' + found[1][1] : tr('Unknown browser')) + ', ' + system;
 }
 
 // The last unexpected error, with addresses, names and titles taken out.
@@ -1165,8 +1166,8 @@ let lastCrash = 0;
 function crashed(message, where) {
   if (!message || /ResizeObserver|AbortError|NotAllowedError/.test(message) || Date.now() - lastCrash < 10000) return;
   lastCrash = Date.now();
-  noteError(message + (where ? ' at ' + where : ''));
-  if (document.body.dataset.state === 'app') toast('Something went wrong on this page.', { error: true });
+  noteError(message + (where ? tr(' at ') + where : ''));
+  if (document.body.dataset.state === 'app') toast(tr('Something went wrong on this page.'), { error: true });
 }
 addEventListener('error', (e) => crashed(e.message, e.filename ? e.filename.split('/').pop() + ':' + e.lineno : ''));
 addEventListener('unhandledrejection', (e) => crashed(e.reason && (e.reason.name + ': ' + e.reason.message), ''));
@@ -1178,7 +1179,7 @@ const detailsNow = () => ({
   screen: `${innerWidth}×${innerHeight}, ${isDark() ? 'dark' : 'light'}`,
   lastError: LAST.text || 'none',
 });
-const DETAIL_NAMES = { version: 'Version', page: 'Page', browser: 'Browser', screen: 'Screen', lastError: 'Last error' };
+const DETAIL_NAMES = { version: tr('Version'), page: tr('Page'), browser: tr('Browser'), screen: tr('Screen'), lastError: tr('Last error') };
 const detailText = (d) => Object.entries(d).map(([k, v]) => DETAIL_NAMES[k] + ': ' + v).join('\n');
 const viaGithub = () => !S.cfg || S.cfg.feedback !== 'send';
 
@@ -1186,8 +1187,8 @@ function syncHelp() {
   const github = viaGithub();
   $('helpTextLabel').textContent = PROMPTS[kindNow()];
   $('helpSeen').textContent = detailText(detailsNow());
-  $('helpSend').textContent = github ? 'Continue on GitHub' : 'Send';
-  $('helpNote').textContent = github ? 'This will be public. Remove anything private.' : hosted() ? 'We reply to your account email.' : '';
+  $('helpSend').textContent = github ? tr('Continue on GitHub') : tr('Send');
+  $('helpNote').textContent = github ? tr('This will be public. Remove anything private.') : hosted() ? tr('We reply to your account email.') : '';
   $('helpSecurity').hidden = !github;
 }
 function saveDraft() {
@@ -1202,7 +1203,7 @@ function openHelp(opts) {
   qsa('input[name=helpKind]').forEach((r) => { r.checked = r.value === kind; });
   $('helpText').value = opts.text !== undefined ? opts.text : draft.text || '';
   $('helpGuides').href = (S.cfg && S.cfg.helpUrl) || REPO + '/tree/main/docs';
-  $('helpGuides').textContent = S.cfg && S.cfg.helpUrl ? helpPageWords() : 'Read the guides';
+  $('helpGuides').textContent = S.cfg && S.cfg.helpUrl ? helpPageWords() : tr('Read the guides');
   $('helpMain').hidden = false;
   $('helpThanks').hidden = true;
   $('helpFail').hidden = true;
@@ -1215,7 +1216,7 @@ function openHelp(opts) {
   openDlg($('dHelp'), opts.text !== undefined ? $('helpText') : $('helpGuides'));
 }
 function reportError() {
-  openHelp({ kind: 'bug', text: 'I got this error: ' + LAST.text + '\n\nWhat I was doing: ' });
+  openHelp({ kind: 'bug', text: tr('I got this error: ') + LAST.text + tr('\n\nWhat I was doing: ') });
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-help]') && !$('dHelp').open) openHelp(); });
 qsa('input[name=helpKind]').forEach((r) => r.addEventListener('change', () => { syncHelp(); saveDraft(); }));
@@ -1229,14 +1230,14 @@ $('helpSee').addEventListener('click', () => {
 $('helpKeysBtn').addEventListener('click', () => {
   const show = $('helpKeys').hidden;
   const mod = MAC ? '⌘' : 'Ctrl';
-  $('helpKeys').innerHTML = [[mod + ' K', 'Search or run'], ['/', 'Search files'], [mod + ' V', 'Paste to publish'], ['Arrows', 'Move between files'], ['Enter', 'Open the chosen file'], ['Shift F10', 'Its menu (or the menu key)'], ['X', 'Select it'], ['C', 'Copy its link'], ['F2', 'Rename it'], ['Space', 'Preview it'], [mod + ' Z', 'Undo'], [mod + ' B', 'Show or hide the sidebar'], ['Esc', 'Close']]
+  $('helpKeys').innerHTML = [[mod + ' K', tr('Search or run')], ['/', tr('Search files')], [mod + ' V', tr('Paste to publish')], ['Arrows', tr('Move between files')], ['Enter', tr('Open the chosen file')], ['Shift F10', tr('Its menu (or the menu key)')], ['X', tr('Select it')], ['C', tr('Copy its link')], ['F2', tr('Rename it')], ['Space', tr('Preview it')], [mod + ' Z', tr('Undo')], [mod + ' B', tr('Show or hide the sidebar')], ['Esc', tr('Close')]]
     .map(([key, what]) => `<div><dt><kbd>${key}</kbd></dt><dd>${what}</dd></div>`).join('');
   $('helpKeys').hidden = !show;
   $('helpKeysBtn').setAttribute('aria-expanded', String(show));
 });
 $('helpStart').addEventListener('click', async () => {
   const r = await api('PUT', '/api/start', { hidden: false });
-  if (!r.ok) return toast(errText(r, 'Could not bring the steps back'), { error: true });
+  if (!r.ok) return toast(errText(r, tr('Could not bring the steps back')), { error: true });
   if (START.info) START.info.hidden = false;
   START.forced = true;
   $('dHelp').close();
@@ -1257,15 +1258,15 @@ function issueUrl(kind, text, details) {
 function helpFailed(message, copy, link) {
   const box = $('helpFail');
   box.hidden = false;
-  box.innerHTML = `<p>${esc(message)}</p><div class="slip-acts"><button class="btn sm" type="button">Copy it</button>${link ? `<a class="btn sm btn-ghost" href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.label)}</a>` : ''}</div>`;
+  box.innerHTML = `<p>${esc(message)}</p><div class="slip-acts"><button class="btn sm" type="button">${esc(tr("Copy it"))}</button>${link ? `<a class="btn sm btn-ghost" href="${esc(link.href)}" target="_blank" rel="noopener noreferrer">${esc(link.label)}</a>` : ''}</div>`;
   const button = qs('button', box);
-  button.addEventListener('click', () => copyInto(button, copy, 'Copy it'));
+  button.addEventListener('click', () => copyInto(button, copy, tr('Copy it')));
 }
 guardSubmit($('helpForm'), async () => {
   const text = $('helpText').value.trim(), kind = kindNow();
   $('helpFail').hidden = true;
   if (!text) {
-    $('helpTextErr').textContent = 'Write a few words first.';
+    $('helpTextErr').textContent = tr('Write a few words first.');
     $('helpText').setAttribute('aria-invalid', 'true');
     return $('helpText').focus();
   }
@@ -1274,15 +1275,15 @@ guardSubmit($('helpForm'), async () => {
   if (viaGithub()) {
     const tab = window.open(issueUrl(kind, text, details), '_blank');
     if (tab) tab.opener = null;
-    return helpFailed(tab ? 'Finish it in the GitHub tab.' : 'Your browser blocked the new tab.', copy, { href: issueUrl(kind, text, details), label: 'Open GitHub' });
+    return helpFailed(tab ? tr('Finish it in the GitHub tab.') : tr('Your browser blocked the new tab.'), copy, { href: issueUrl(kind, text, details), label: tr('Open GitHub') });
   }
   const r = await api('POST', '/api/feedback', { kind, text, details: details || undefined });
-  if (!r.ok) return helpFailed(errText(r, 'Your message was not sent.') + ' Your words are still here.', copy, S.cfg.helpUrl ? { href: S.cfg.helpUrl, label: 'Get help another way' } : null);
+  if (!r.ok) return helpFailed(errText(r, tr('Your message was not sent.')) + tr(' Your words are still here.'), copy, S.cfg.helpUrl ? { href: S.cfg.helpUrl, label: tr('Get help another way') } : null);
   try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
   $('helpText').value = '';
   $('helpMain').hidden = true;
   $('helpThanks').hidden = false;
-  qs('p', $('helpThanks')).textContent = hosted() ? 'Thank you, we reply to your account email.' : 'Thank you, your message is sent.';
+  qs('p', $('helpThanks')).textContent = hosted() ? tr('Thank you, we reply to your account email.') : tr('Thank you, your message is sent.');
   qs('button', $('helpThanks')).focus();
 });
 
@@ -1294,7 +1295,7 @@ const SAMPLE_PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How private links work</title>
+<title>${esc(tr("How private links work"))}</title>
 <style>
 @font-face { font-family: 'Bricolage'; src: url('/fonts/bricolage.woff2?v=2') format('woff2'); font-weight: 700 800; font-display: swap; }
 :root { color-scheme: light dark; --wall: #EDEEF9; --paper: #FFFFFF; --ink: #0C0B15; --muted: #4B4766; --line: #CFCDE3; --blue: #2E16DF; --tint: #E4E0FF; }
@@ -1319,18 +1320,18 @@ footer { margin-top: 24px; font-size: 14px; color: var(--muted); }
 </head>
 <body>
 <main>
-<p class="eyebrow">A sample page</p>
-<h1>This page has a private link.</h1>
-<p class="lead">Only someone with the whole link can open it. There is no list of pages to browse, and search engines are asked to stay away.</p>
+<p class="eyebrow">${esc(tr("A sample page"))}</p>
+<h1>${esc(tr("This page has a private link."))}</h1>
+<p class="lead">${esc(tr("Only someone with the whole link can open it. There is no list of pages to browse, and search engines are asked to stay away."))}</p>
 <p class="address">/a/private-links<b>?k=a-long-key-made-for-you</b></p>
-<p class="caption">The marked part is the key. Without it, this address shows nothing.</p>
+<p class="caption">${esc(tr("The marked part is the key. Without it, this address shows nothing."))}</p>
 <ol>
-<li><div><h2>Send the link you copied</h2><p>The key leaves the address bar once the page opens. Forward the copied link, not the address from the bar.</p></div></li>
-<li><div><h2>It ends by itself</h2><p>A key has a last day, shown when you publish. Copy the link again for a new one.</p></div></li>
-<li><div><h2>You can cut it off</h2><p>Change the link on the file’s page and the old links stop opening. Or delete the file. Someone who already opened it may still have a copy.</p></div></li>
-<li><div><h2>Or open it another way</h2><p>Each file can be private, behind a password, or public. You choose, and you can change your mind.</p></div></li>
+<li><div><h2>${esc(tr("Send the link you copied"))}</h2><p>${esc(tr("The key leaves the address bar once the page opens. Forward the copied link, not the address from the bar."))}</p></div></li>
+<li><div><h2>${esc(tr("It ends by itself"))}</h2><p>${esc(tr("A key has a last day, shown when you publish. Copy the link again for a new one."))}</p></div></li>
+<li><div><h2>${esc(tr("You can cut it off"))}</h2><p>${esc(tr("Change the link on the file’s page and the old links stop opening. Or delete the file. Someone who already opened it may still have a copy."))}</p></div></li>
+<li><div><h2>${esc(tr("Or open it another way"))}</h2><p>${esc(tr("Each file can be private, behind a password, or public. You choose, and you can change your mind."))}</p></div></li>
 </ol>
-<footer>Delete this page whenever you like.</footer>
+<footer>${esc(tr("Delete this page whenever you like."))}</footer>
 </main>
 </body>
 </html>

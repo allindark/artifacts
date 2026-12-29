@@ -133,14 +133,14 @@ function wirePreviews(root) {
 // The drawing of a type: what a file is, never what its page looks like.
 // ---------------------------------------------------------------------------------------------
 const DRAWINGS = {
-  html: ['code', 'Web page'], md: ['markdown', 'Document'], jsx: ['code', 'React page'], tsx: ['code', 'React page'],
-  pdf: ['page', 'PDF'], image: ['image', 'Picture'], bpmn: ['flow', 'Process map'], zip: ['zip', 'Zipped site'], redirect: ['link', 'Short link'],
-  apk: ['phone', 'Android app'], aab: ['phone', 'Android bundle'], ipa: ['phone', 'iPhone app'],
-  dmg: ['monitor', 'Mac app'], pkg: ['monitor', 'Mac installer'], msix: ['monitor', 'Windows app'], deb: ['monitor', 'Linux app'],
+  html: ['code', tr('Web page')], md: ['markdown', tr('Document')], jsx: ['code', tr('React page')], tsx: ['code', tr('React page')],
+  pdf: ['page', 'PDF'], image: ['image', tr('Picture')], bpmn: ['flow', tr('Process map')], zip: ['zip', tr('Zipped site')], redirect: ['link', tr('Short link')],
+  apk: ['phone', tr('Android app')], aab: ['phone', tr('Android bundle')], ipa: ['phone', 'iPhone app'],
+  dmg: ['monitor', tr('Mac app')], pkg: ['monitor', tr('Mac installer')], msix: ['monitor', tr('Windows app')], deb: ['monitor', tr('Linux app')],
 };
 function miniature(a) {
   const [icon, word] = DRAWINGS[a.type] || ['page', TYPES[a.type] || a.type];
-  let more = a.app && a.app.version ? 'Version ' + a.app.version : '';
+  let more = a.app && a.app.version ? tr('Version ') + a.app.version : '';
   if (a.type === 'redirect' && a.target) {
     try { more = new URL(a.target).host; } catch { more = a.target; }
   }
@@ -154,10 +154,10 @@ function pvInner(a) {
 // The file page's header.
 function stampsHtml(a, withPublic) {
   let s = '';
-  if (a.disabled) s += `<span class="stamp s-disabled">${ic('off')}Turned off</span>`;
+  if (a.disabled) s += `<span class="stamp s-disabled">${ic('off')}${esc(tr("Turned off"))}</span>`;
   if (a.visibility === 'private' || a.visibility === 'password') s += `<span class="stamp s-${a.visibility}">${ic(a.visibility === 'private' ? 'lock' : 'key')}${VIS[a.visibility]}</span>`;
-  else if (withPublic) s += `<span class="stamp s-public">${ic('globe')}Public</span>`;
-  if (typeof a.expiresAt === 'string' && a.expiresAt) s += expired(a) ? `<span class="tag-exp gone">Ended ${esc(fmtDate(a.expiresAt))}</span>` : `<span class="tag-exp"><span>File ends in ${timeLeft(a.expiresAt)}<br>${esc(fmtDate(a.expiresAt))}</span></span>`;
+  else if (withPublic) s += `<span class="stamp s-public">${ic('globe')}${esc(tr("Public"))}</span>`;
+  if (typeof a.expiresAt === 'string' && a.expiresAt) s += expired(a) ? `<span class="tag-exp gone">${esc(tr("Ended"))} ${esc(fmtDate(a.expiresAt))}</span>` : `<span class="tag-exp"><span>${esc(tr("File ends in"))} ${timeLeft(a.expiresAt)}<br>${esc(fmtDate(a.expiresAt))}</span></span>`;
   return s;
 }
 function pvFail(img) {
@@ -183,20 +183,20 @@ const shut = (a) => a.disabled || expired(a) || closedNow();
 // While the copy is closed the banner says that nothing opens, and each card says how its own
 // file is set.
 function whoText(a) {
-  if (a.disabled || expired(a)) return 'No one can open it';
-  const set = a.visibility === 'private' ? 'Private' : a.visibility === 'password' ? 'With password' : 'Public';
-  return closedNow() ? set + ', closed' : set;
+  if (a.disabled || expired(a)) return tr('No one can open it');
+  const set = a.visibility === 'private' ? tr('Private') : a.visibility === 'password' ? tr('With password') : tr('Public');
+  return closedNow() ? set + tr(', closed') : set;
 }
 // On a narrow card "No one" says it, and so does the closed lock's icon beside "Private".
 const whoShort = (a) => esc(whoText(a)).replace(/^(No one|Private|With password|Public)((?: |,).*)$/, '$1<span class="rest">$2</span>');
 const whoIcon = (a) => (shut(a) ? 'off' : a.visibility === 'private' ? 'lock' : a.visibility === 'password' ? 'key' : 'globe');
 function markOf(a) {
-  if (expired(a)) return { tone: 'bad', icon: 'hourglass', text: 'Ended', title: 'Ended ' + fmtDate(a.expiresAt) };
-  if (a.disabled) return { tone: 'bad', icon: 'off', text: 'Turned off', title: 'Turned off. Its link does not open.' };
-  if (a.shows === false) return { tone: 'bad', icon: 'off', text: 'Cannot be shown', title: a.problem };
-  if (linkEnding(a)) return { tone: 'warn', icon: 'hourglass', text: 'Link ends ' + shortDay(ts(a.linkEndsAt)), title: 'A link you sent ends ' + fmtDate(a.linkEndsAt) };
-  if (expiring(a)) return { tone: 'warn', icon: 'hourglass', text: 'File ends in ' + timeLeft(a.expiresAt), title: 'File ends ' + fmtDate(a.expiresAt) };
-  if (a.visibility === 'password') return { tone: '', icon: 'key', text: 'Password', title: 'It asks for a password.' };
+  if (expired(a)) return { tone: 'bad', icon: 'hourglass', text: tr('Ended'), title: tr('Ended ') + fmtDate(a.expiresAt) };
+  if (a.disabled) return { tone: 'bad', icon: 'off', text: tr('Turned off'), title: tr('Turned off. Its link does not open.') };
+  if (a.shows === false) return { tone: 'bad', icon: 'off', text: tr('Cannot be shown'), title: a.problem };
+  if (linkEnding(a)) return { tone: 'warn', icon: 'hourglass', text: tr('Link ends ') + shortDay(ts(a.linkEndsAt)), title: tr('A link you sent ends ') + fmtDate(a.linkEndsAt) };
+  if (expiring(a)) return { tone: 'warn', icon: 'hourglass', text: tr('File ends in ') + timeLeft(a.expiresAt), title: tr('File ends ') + fmtDate(a.expiresAt) };
+  if (a.visibility === 'password') return { tone: '', icon: 'key', text: tr('Password'), title: tr('It asks for a password.') };
   return null;
 }
 const markHtml = (m) => (m ? `<span class="flag ${m.tone}" title="${esc(m.title)}">${ic(m.icon)}${esc(m.text)}</span>` : '');
@@ -211,15 +211,15 @@ const parentOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 const leafOf = (p) => p.slice(p.lastIndexOf('/') + 1);
 const under = (proj, path) => !!proj && (proj === path || proj.startsWith(path + '/'));
 const depthOf = (p) => (p ? p.split('/').length : 0);
-const pathLabel = (p) => p ? p.split('/').join(' / ') : 'No project';
+const pathLabel = (p) => p ? p.split('/').join(' / ') : tr('No project');
 const projHash = (p) => '#project/' + p.split('/').map(encodeURIComponent).join('/');
 function pathError(p) {
-  if (!p) return 'Give it a name.';
+  if (!p) return tr('Give it a name.');
   const segs = p.split('/');
-  if (segs.length > 4) return 'Projects nest four deep at most.';
-  if (p.length > 200) return 'That path is over 200 characters.';
+  if (segs.length > 4) return tr('Projects nest four deep at most.');
+  if (p.length > 200) return tr('That path is over 200 characters.');
   for (const s of segs) {
-    if (!SEGMENT_RE.test(s)) return '“' + s + '” needs to start with a letter or number and use only letters, numbers, spaces and - _ . , & + ( ) \' (64 at most).';
+    if (!SEGMENT_RE.test(s)) return '“' + s + tr('” needs to start with a letter or number and use only letters, numbers, spaces and - _ . , & + ( ) \' (64 at most).');
   }
   return '';
 }
@@ -249,7 +249,7 @@ function deriveProjects() {
       if (!e.updatedAt || ts(at) > ts(e.updatedAt)) e.updatedAt = at;
     }
   }
-  const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  const collator = new Intl.Collator(uiLanguage, { sensitivity: 'base', numeric: true });
   S.projects = new Map([...m.entries()].sort(([a], [b]) => {
     const left = a.split('/'), right = b.split('/');
     for (let i = 0; i < Math.min(left.length, right.length); i++) {
@@ -274,7 +274,7 @@ const takeRegistry = (rows) => {
   S.registry = new Set(rows.map((p) => p.path).filter(Boolean));
   S.shared = new Set(rows.filter((p) => p.access === 'shared').map((p) => p.path));
 };
-const sharedSays = (p) => pathLabel(p) + ' is a shared project: anyone who can open one of its private or password files can then open them all.';
+const sharedSays = (p) => pathLabel(p) + tr(' is a shared project: anyone who can open one of its private or password files can then open them all.');
 const locks = (visibility) => visibility === 'private' || visibility === 'password';
 // The sentence, when moving these files to `to` would widen who can open one of them, else ''.
 const widens = (files, to) => (isShared(to) && files.some((a) => locks(a.visibility) && (a.project || '') !== to) ? sharedSays(to) : '');
@@ -290,9 +290,9 @@ async function loadData(quiet) {
   ]);
   if (!list.ok) {
     if (list.status === 401) return sessionLost();
-    const why = list.status === 0 ? NO_CONNECTION : 'The server answered with an error. Nothing was changed.';
+    const why = list.status === 0 ? NO_CONNECTION : tr('The server answered with an error. Nothing was changed.');
     if (!S.loaded) S.loadError = why;
-    else if (quiet !== true) toast('Could not refresh your files. ' + why, { error: true });
+    else if (quiet !== true) toast(tr('Could not refresh your files. ') + why, { error: true });
     return false;
   }
   // Only the sidebar asks: without an answer, Trash stays in view rather than hiding files.
@@ -345,13 +345,13 @@ function focusCameBack(list) {
   });
 }
 function loadErrorHtml() {
-  return `<div class="empty-desk"><h2>Could not load your files</h2><p>${esc(S.loadError)}</p><button class="btn" type="button" data-reload>Try again</button></div>`;
+  return `<div class="empty-desk"><h2>${esc(tr("Could not load your files"))}</h2><p>${esc(S.loadError)}</p><button class="btn" type="button" data-reload>${esc(tr("Try again"))}</button></div>`;
 }
 async function refresh() { if (await loadData() || !S.loaded) renderAll(); }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-reload]');
   if (!b) return;
-  const done = busy(b, 'Trying…');
+  const done = busy(b, tr('Trying…'));
   await refresh();
   done();
 });
@@ -381,33 +381,33 @@ const undoMinutes = (a) => Math.max(0, Math.ceil((Date.parse(a.undoUntil) - Date
 // Said before the press: what a restore brings back.
 function trashSays(a) {
   const left = undoMinutes(a);
-  if (left && (a.visibility === 'private' || a.pinsHeld)) return 'Undo brings back the links you sent too. ' + plural(left, 'minute') + ' left.';
-  return a.visibility === 'private' ? 'Private links you sent before stay dead after a restore. You can copy a new one.' : '';
+  if (left && (a.visibility === 'private' || a.pinsHeld)) return tr('Undo brings back the links you sent too. ') + plural(left, 'minute') + ' left.';
+  return a.visibility === 'private' ? tr('Private links you sent before stay dead after a restore. You can copy a new one.') : '';
 }
 function trashRowHtml(a, i, rows) {
   const says = trashSays(a);
   // Against the other files here and in the library.
   const which = whichOf(a, [...(rows || []), ...S.items]);
-  const back = undoMinutes(a) ? 'Undo' : 'Restore';
-  return `<li class="trash-row" data-at="${esc(trashKey(a))}"><div class="tr-what"><b dir="auto">${esc(titleOf(a))}</b>${which ? `<p class="which" dir="auto">${esc(which)}</p>` : ''}<p class="hint"><code>${esc(fileName(a))}</code><span>Will be deleted for good on ${esc(fmtDate(a.purgeAt, true))}</span></p>${says ? `<p class="hint tr-says">${esc(says)}</p>` : ''}</div>
-    <div class="tr-acts"><button class="btn" type="button" data-download aria-label="Download ${esc(nameOf(a))}">${ic('download')}<span>Download</span></button><button class="btn" type="button" data-restore aria-label="${back} ${esc(nameOf(a))}">${ic('rotate')}<span>${back}</span></button><button class="btn btn-danger" type="button" data-purge aria-label="Delete ${esc(nameOf(a))} for good">${ic('trash')}<span>Delete for good</span></button></div></li>`;
+  const back = undoMinutes(a) ? tr('Undo') : tr('Restore');
+  return `<li class="trash-row" data-at="${esc(trashKey(a))}"><div class="tr-what"><b dir="auto">${esc(titleOf(a))}</b>${which ? `<p class="which" dir="auto">${esc(which)}</p>` : ''}<p class="hint"><code>${esc(fileName(a))}</code><span>${esc(tr("Will be deleted for good on"))} ${esc(fmtDate(a.purgeAt, true))}</span></p>${says ? `<p class="hint tr-says">${esc(says)}</p>` : ''}</div>
+    <div class="tr-acts"><button class="btn" type="button" data-download aria-label="Download ${esc(nameOf(a))}">${ic('download')}<span>${esc(tr("Download"))}</span></button><button class="btn" type="button" data-restore aria-label="${back} ${esc(nameOf(a))}">${ic('rotate')}<span>${back}</span></button><button class="btn btn-danger" type="button" data-purge aria-label="Delete ${esc(nameOf(a))} for good">${ic('trash')}<span>${esc(tr("Delete for good"))}</span></button></div></li>`;
 }
 async function purgeTrashed(a) {
   const r = await api('DELETE', '/api/trash/' + encodeURIComponent(a.slug) + '?trashedAt=' + encodeURIComponent(a.trashedAt));
-  if (r.ok) { forget(a.slug); toast('Deleted ' + nameOf(a) + ' for good.'); }
-  else toast('Could not delete ' + nameOf(a) + '. ' + whyNot(r), { error: true });
+  if (r.ok) { forget(a.slug); toast(tr('Deleted ') + nameOf(a) + tr(' for good.')); }
+  else toast(tr('Could not delete ') + nameOf(a) + '. ' + whyNot(r), { error: true });
 }
 async function loadTrash() {
   const request = ++trashRequest;
   const box = $('trashList');
   $('emptyTrash').hidden = !qs('.trash-row', box);
-  if (!qs('.trash-row', box)) box.innerHTML = '<p class="sr" role="status">Reading Trash…</p><div aria-hidden="true"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div>';
+  if (!qs('.trash-row', box)) box.innerHTML = `<p class="sr" role="status">${esc(tr("Reading Trash…"))}</p><div aria-hidden="true"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div>`;
   const r = await api('GET', '/api/trash');
   if (request !== trashRequest || S.route.name !== 'trash') return;
   if (!r.ok || !Array.isArray(r.data)) {
     const why = errText(r);
-    if (qs('.trash-row', box)) return toast('Could not read Trash. ' + why, { error: true });
-    box.innerHTML = `<div class="empty-desk"><h2>Could not read Trash</h2><p>${esc(why)}</p><button class="btn" type="button" data-retrash>Try again</button></div>`;
+    if (qs('.trash-row', box)) return toast(tr('Could not read Trash. ') + why, { error: true });
+    box.innerHTML = `<div class="empty-desk"><h2>${esc(tr("Could not read Trash"))}</h2><p>${esc(why)}</p><button class="btn" type="button" data-retrash>${esc(tr("Try again"))}</button></div>`;
     return;
   }
   S.trashCount = r.data.length;
@@ -424,7 +424,7 @@ async function loadTrash() {
   const focused = document.activeElement?.closest('.trash-row')?.dataset.at;
   const which = ['data-download', 'data-restore', 'data-purge'].find((n) => document.activeElement?.hasAttribute(n));
   box.innerHTML = r.data.length ? `<ul class="trash-list">${r.data.map(trashRowHtml).join('')}</ul>`
-    : `<div class="empty-desk"><h2>Trash is empty</h2><p>A file you move here stays for 30 days, so you can have it back.</p><a class="btn" href="#library">${ic('back')}Back to the library</a></div>`;
+    : `<div class="empty-desk"><h2>${esc(tr("Trash is empty"))}</h2><p>${esc(tr("A file you move here stays for 30 days, so you can have it back."))}</p><a class="btn" href="#library">${ic('back')}${esc(tr("Back to the library"))}</a></div>`;
   if (focused && which) qs(`.trash-row[data-at="${CSS.escape(focused)}"] [${which}]`, box)?.focus();
 }
 // Every file in Trash, one after another, through the route that takes one.
@@ -432,8 +432,8 @@ $('emptyTrash').addEventListener('click', async (e) => {
   const button = e.currentTarget;
   if (button.getAttribute('aria-disabled')) return;
   const files = trashRows.filter((a) => !trashBusy.has(a.slug));
-  if (!files.length || !await confirmDlg('Delete ' + plural(files.length, 'file') + ' for good?', 'This empties Trash. You cannot undo it.', 'Empty Trash', true)) return;
-  const done = busy(button, 'Deleting…');
+  if (!files.length || !await confirmDlg(tr('Delete ') + plural(files.length, 'file') + tr(' for good?'), 'This empties Trash. You cannot undo it.', tr('Empty Trash'), true)) return;
+  const done = busy(button, tr('Deleting…'));
   let failed = 0, why = null;
   for (const a of files) {
     trashBusy.add(a.slug);
@@ -447,8 +447,8 @@ $('emptyTrash').addEventListener('click', async (e) => {
   done();
   await loadTrash();
   if (S.limits.limited) loadUsage();
-  if (failed) toast(why.status === 0 ? NO_CONNECTION : 'Could not delete every file. ' + whyNot(why), { error: true });
-  else toast('Deleted ' + plural(files.length, 'file') + ' for good.');
+  if (failed) toast(why.status === 0 ? NO_CONNECTION : tr('Could not delete every file. ') + whyNot(why), { error: true });
+  else toast(tr('Deleted ') + plural(files.length, 'file') + tr(' for good.'));
   if (S.route.name === 'trash') (qs('#trashList a, #trashList button') || qs('#vTrash h1'))?.focus();
 });
 $('trashList').addEventListener('click', async (e) => {
@@ -458,14 +458,14 @@ $('trashList').addEventListener('click', async (e) => {
   const a = row && trashRows.find((x) => trashKey(x) === row.dataset.at);
   if (!a || trashBusy.has(a.slug)) return;
   if (button.hasAttribute('data-download')) {
-    const done = busy(button, 'Downloading…');
+    const done = busy(button, tr('Downloading…'));
     const problem = await ownerDownload('trash', a.type === 'zip' ? a.slug + '.zip' : a.type === 'redirect' ? a.slug + '.txt' : fileName(a), a.slug);
     done();
-    return toast(problem ? 'Could not download ' + nameOf(a) + ': ' + problem : 'Download started.', { error: Boolean(problem) });
+    return toast(problem ? tr('Could not download ') + nameOf(a) + ': ' + problem : tr('Download started.'), { error: Boolean(problem) });
   }
   const at = qsa('.trash-row', $('trashList')).indexOf(row);
   const purge = button.hasAttribute('data-purge');
-  if (purge && !(await confirmDlg('Delete ' + nameOf(a) + ' for good?', 'You cannot undo this.', 'Delete for good', true))) return;
+  if (purge && !(await confirmDlg(tr('Delete ') + nameOf(a) + tr(' for good?'), tr('You cannot undo this.'), tr('Delete for good'), true))) return;
   if (trashBusy.has(a.slug)) return;
   trashBusy.add(a.slug);
   const mine = () => qs(`.trash-row[data-at="${CSS.escape(trashKey(a))}"]`, $('trashList'));
@@ -521,8 +521,8 @@ function matches(a, found) {
   if (g.vis && !g.vis.some((v) => v === 'disabled' ? a.disabled : v === 'expired' ? expired(a) : v === 'expiring' ? expiring(a) : !a.disabled && !expired(a) && (a.visibility || 'public') === v)) return false;
   return true;
 }
-const CHIP_LABEL = { type: 'Type', vis: 'Access', tag: 'Tag', proj: 'Project' };
-const VIS_FILTERS = { public: 'Public', private: 'Private', password: 'With password', expiring: 'Ends within 30 days', expired: 'Ended', disabled: 'Turned off' };
+const CHIP_LABEL = { type: 'Type', vis: tr('Access'), tag: 'Tag', proj: tr('Project') };
+const VIS_FILTERS = { public: tr('Public'), private: tr('Private'), password: tr('With password'), expiring: tr('Ends within 30 days'), expired: tr('Ended'), disabled: tr('Turned off') };
 const chipValue = (c) => c.k === 'type' ? TYPES[c.v] || c.v : c.k === 'vis' ? VIS_FILTERS[c.v] : c.k === 'proj' ? pathLabel(c.v) : c.v;
 
 // What each filter offers here. '' is "no project", so "any" has a value of its own.
@@ -531,16 +531,16 @@ function filterChoices(scope) {
     type: [...new Set(scope.map((a) => a.type))].sort().map((t) => [t, TYPES[t] || t]),
     vis: Object.entries(VIS_FILTERS),
     tag: [...new Set(scope.flatMap((a) => a.tags || []))].sort().map((t) => [t, t]),
-    proj: S.route.name === 'library' && S.projects.size ? [...allPaths().map((p) => [p, pathLabel(p)]), ['', 'No project']] : [],
+    proj: S.route.name === 'library' && S.projects.size ? [...allPaths().map((p) => [p, pathLabel(p)]), ['', tr('No project')]] : [],
   };
 }
 function fillFilters(scope) {
   const choices = filterChoices(scope);
   const fill = (id, label, list) => { $(id).innerHTML = `<option value="-">${label}</option>` + list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(''); };
-  fill('fType', 'Type', choices.type);
-  fill('fVis', 'Access', choices.vis);
-  fill('fTag', 'Tag', choices.tag);
-  fill('fProj', 'Project', choices.proj);
+  fill('fType', tr('Type'), choices.type);
+  fill('fVis', tr('Access'), choices.vis);
+  fill('fTag', tr('Tag'), choices.tag);
+  fill('fProj', tr('Project'), choices.proj);
   $('fTag').parentElement.hidden = !choices.tag.length;
   $('fProjWrap').hidden = !choices.proj.length;
 }
@@ -558,10 +558,10 @@ qsa('#filters select').forEach((s) => s.addEventListener('change', () => {
 function renderChips() {
   const query = S.q.trim();
   $('chips').innerHTML = S.chips.map((c, i) => `<span class="chip"><span>${esc(CHIP_LABEL[c.k])}: ${esc(chipValue(c))}</span><button type="button" data-rmchip="${i}" aria-label="Remove filter ${esc(CHIP_LABEL[c.k])} ${esc(chipValue(c))}">${ic('x')}</button></span>`).join('')
-    + (S.chips.length + Number(!!query) > 1 ? `<button class="btn btn-ghost sm" type="button" data-rmchip="all">Clear all</button>` : '');
+    + (S.chips.length + Number(!!query) > 1 ? `<button class="btn btn-ghost sm" type="button" data-rmchip="all">${esc(tr("Clear all"))}</button>` : '');
   const n = S.chips.length;
   $('filterCount').textContent = n || '';
-  $('filterBtn').setAttribute('aria-label', 'Sort and filter' + (n ? ', ' + plural(n, 'filter') + ' on' : ''));
+  $('filterBtn').setAttribute('aria-label', tr('Sort and filter') + (n ? ', ' + plural(n, 'filter') + ' on' : ''));
   $('filters').classList.toggle('quiet', !n && !query);
 }
 function clearFilters() { S.chips = []; S.q = ''; $('search').value = ''; refilter(); }
@@ -575,7 +575,7 @@ document.addEventListener('click', (e) => {
   }
   // A tag on a card or a row filters by it.
   const t = e.target.closest('[data-tagf]');
-  if (t) { addChip({ k: 'tag', v: t.dataset.tagf }); announce('Showing files tagged ' + t.dataset.tagf); }
+  if (t) { addChip({ k: 'tag', v: t.dataset.tagf }); announce(tr('Showing files tagged ') + t.dataset.tagf); }
 });
 
 // On a phone everything that orders and narrows the list is behind one button.
@@ -585,11 +585,11 @@ $('filterBtn').addEventListener('click', () => {
   const current = (k) => { const c = S.chips.find((x) => x.k === k); return c ? c.v : '-'; };
   const field = (label, attr, list, value) => `<label class="field"><span>${label}</span><select ${attr}>${list.map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
   const ordered = S.route.name !== 'room';
-  box.innerHTML = (ordered ? field('Show as', 'data-sheet="view"', [['grid', 'Cards'], ['list', 'List']], S.view)
-    + field('Sort by', 'data-sheet="sort"', qsa('#sort option').map((o) => [o.value, o.textContent]), S.sort) : '')
-    + Object.entries(choices).filter(([, list]) => list.length).map(([k, list]) => field(CHIP_LABEL[k], `data-k="${k}"`, [['-', 'Any'], ...list], current(k))).join('')
-    + '<button class="btn btn-ghost" type="button" data-clear>Clear filters</button>';
-  const shown = () => { $('dAskOk').textContent = 'Show ' + plural(S.shown?.length || 0, 'file'); qs('[data-clear]', box).hidden = !S.chips.length; };
+  box.innerHTML = (ordered ? field(tr('Show as'), 'data-sheet="view"', [['grid', tr('Cards')], ['list', tr('List')]], S.view)
+    + field(tr('Sort by'), 'data-sheet="sort"', qsa('#sort option').map((o) => [o.value, o.textContent]), S.sort) : '')
+    + Object.entries(choices).filter(([, list]) => list.length).map(([k, list]) => field(CHIP_LABEL[k], `data-k="${k}"`, [['-', tr('Any')], ...list], current(k))).join('')
+    + `<button class="btn btn-ghost" type="button" data-clear>${esc(tr("Clear filters"))}</button>`;
+  const shown = () => { $('dAskOk').textContent = tr('Show ') + plural(S.shown?.length || 0, 'file'); qs('[data-clear]', box).hidden = !S.chips.length; };
   box.addEventListener('change', (e) => {
     const s = e.target;
     if (s.dataset.sheet === 'view') setView(s.value, false);
@@ -598,7 +598,7 @@ $('filterBtn').addEventListener('click', () => {
     shown();
   });
   qs('[data-clear]', box).addEventListener('click', () => { S.chips = []; refilter(); qsa('select[data-k]', box).forEach((s) => { s.value = '-'; }); shown(); $('dAskOk').focus(); });
-  ask({ title: 'Sort and filter', node: box, noCancel: true });
+  ask({ title: tr('Sort and filter'), node: box, noCancel: true });
   shown();
 });
 
@@ -650,14 +650,14 @@ function tabActions(anchor, key) {
   if (!tab || key === '#library') return;
   const order = [...S.tabs.keys()];
   const index = order.indexOf(key);
-  const items = [{ head: views.get(key.slice(1))?.label || pathLabel(tab.path) }, { label: tab.pinned ? 'Unpin tab' : 'Pin tab', icon: 'pin', act: () => togglePin(key) }];
+  const items = [{ head: views.get(key.slice(1))?.label || pathLabel(tab.path) }, { label: tab.pinned ? tr('Unpin tab') : tr('Pin tab'), icon: 'pin', act: () => togglePin(key) }];
   for (const offset of [-1, 1]) {
     const next = order[index + offset];
     if (canMoveTab(key, next)) {
-      items.push({ label: offset < 0 ? 'Move left' : 'Move right', icon: offset < 0 ? 'back' : 'chev', act: () => moveTab(key, next) });
+      items.push({ label: offset < 0 ? tr('Move left') : tr('Move right'), icon: offset < 0 ? 'back' : 'chev', act: () => moveTab(key, next) });
     }
   }
-  openMenu(anchor, items, 'Tab menu');
+  openMenu(anchor, items, tr('Tab menu'));
 }
 $('tabMenu').onclick = () => tabActions($('tabMenu'), locKey(S.route));
 tabs.addEventListener('contextmenu', e => {
@@ -678,12 +678,12 @@ function renderTabs() {
   for (const [href, { path, pinned }] of S.tabs) {
     const library = href === '#library';
     const view = views.get(href.slice(1));
-    const name = library ? 'All files' : view?.label || pathLabel(path);
+    const name = library ? tr('All files') : view?.label || pathLabel(path);
     const count = !S.loaded ? undefined : library ? S.items.length : view ? S.items.filter((a) => view.has(a) && (href !== '#expiring' || !SOON.week || endsThisWeek(a))).length : S.projects.get(path)?.descendants;
     const drop = href === '#unfiled' ? '' : S.projects.has(path) ? path : undefined;
     html += `<span class="tab"${drop !== undefined ? ` data-drop="${esc(drop)}"` : ''}>
         <a href="${esc(href)}" title="${esc(name)}"${href === locKey(r) ? ' aria-current="page"' : ''}><span class="nm">${esc(name)}</span>${count === undefined ? '' : `<b>${count}</b>`}</a>
-        ${library ? '' : `<button type="button" class="btn btn-ghost sm ib" aria-label="${pinned ? 'Menu for pinned' : 'Close'} ${esc(name)} tab" title="${pinned ? 'Tab menu' : 'Close tab'}">${ic(pinned ? 'pin' : 'x')}</button>`}
+        ${library ? '' : `<button type="button" class="btn btn-ghost sm ib" aria-label="${pinned ? tr('Menu for pinned') : tr('Close')} ${esc(name)} tab" title="${pinned ? tr('Tab menu') : tr('Close tab')}">${ic(pinned ? 'pin' : 'x')}</button>`}
       </span>`;
   }
   tabs.innerHTML = html;
@@ -738,7 +738,7 @@ function tagsHtml(a, focusable, most) {
   const t = a.tags || [];
   if (!t.length) return '';
   const shown = most ? t.slice(0, most) : t;
-  return `<span class="ctags">${shown.map((x) => `<button class="ctag" type="button" data-tagf="${esc(x)}"${focusable ? '' : ' tabindex="-1"'} title="Show files tagged ${esc(x)}"><span class="sr">Filter by tag </span>#${esc(x)}</button>`).join('')}${t.length > shown.length ? `<span class="more" title="${esc(t.slice(shown.length).map((x) => '#' + x).join(' '))}">+${t.length - shown.length}</span>` : ''}</span>`;
+  return `<span class="ctags">${shown.map((x) => `<button class="ctag" type="button" data-tagf="${esc(x)}"${focusable ? '' : ' tabindex="-1"'} title="Show files tagged ${esc(x)}"><span class="sr">${esc(tr("Filter by tag"))} </span>#${esc(x)}</button>`).join('')}${t.length > shown.length ? `<span class="more" title="${esc(t.slice(shown.length).map((x) => '#' + x).join(' '))}">+${t.length - shown.length}</span>` : ''}</span>`;
 }
 const timeHtml = (v) => `<time datetime="${esc(v || '')}" title="${esc(fmtFull(v))}">${esc(ago(v))}</time>`;
 function appLineOf(a) {
@@ -759,21 +759,21 @@ function notesLink(a) {
   if (a.yes) return yesLink(a);
   // The newest unread answer asks for work, so that is what the card says.
   const no = unread > 0 && !!a.answers.no;
-  const words = !unread ? plural(all, 'answer') : no ? 'Needs changes' : plural(unread, 'new answer');
+  const words = !unread ? plural(all, 'answer') : no ? tr('Needs changes') : plural(unread, 'new answer');
   // Who answered, as they typed it. The Answers view shows it, and a screen reader hears it anywhere.
   const by = unread === 1 && a.answers.by ? '\u2068' + a.answers.by + '\u2069' : '';
   const who = by && S.route.name === 'answers' ? `<span class="by">${esc(by)}:</span>` : '';
-  return `<a tabindex="-1" class="notes${unread ? ' unread' : ''}" href="#a/${encodeURIComponent(a.slug)}" data-notes="${esc(a.slug)}" aria-label="${esc((no ? 'New answer: needs changes' : words) + (by ? ', from ' + by : '') + ' on ' + nameOf(a))}">${ic('note')}${unread ? '' : all}${who}<span class="word">${unread ? words : all === 1 ? 'answer' : 'answers'}</span></a>`;
+  return `<a tabindex="-1" class="notes${unread ? ' unread' : ''}" href="#a/${encodeURIComponent(a.slug)}" data-notes="${esc(a.slug)}" aria-label="${esc((no ? tr('New answer: needs changes') : words) + (by ? tr(', from ') + by : '') + ' on ' + nameOf(a))}">${ic('note')}${unread ? '' : all}${who}<span class="word">${unread ? words : all === 1 ? 'answer' : 'answers'}</span></a>`;
 }
 // A yes that stands is said as a yes, however many answers there are. One about an earlier
 // version says which.
 function yesLink(a) {
   const older = ts(a.yes.savedAt) < ts(a.contentUpdatedAt || a.updatedAt);
   const at = new Date(a.yes.savedAt);
-  const words = !older ? 'Said yes' : 'Yes to ' + (dayOf(at) === dayOf(new Date()) ? clockFmt.format(at) : fmtDate(a.yes.savedAt));
+  const words = !older ? tr('Said yes') : tr('Yes to ') + (dayOf(at) === dayOf(new Date()) ? clockFmt.format(at) : fmtDate(a.yes.savedAt));
   const by = a.yes.by ? '\u2068' + a.yes.by + '\u2069' : '';
   const who = by && S.route.name === 'answers' ? `<span class="by">${esc(by)}:</span>` : '';
-  const says = (by || 'Your client') + ' said yes to ' + (older ? versionFrom(a.yes.savedAt) + ' of ' : '') + nameOf(a);
+  const says = (by || tr('Your client')) + tr(' said yes to ') + (older ? versionFrom(a.yes.savedAt) + tr(' of ') : '') + nameOf(a);
   return `<a tabindex="-1" class="notes yes${older ? ' older' : ''}${unreadOf(a) ? ' unread' : ''}" href="#a/${encodeURIComponent(a.slug)}" data-notes="${esc(a.slug)}" aria-label="${esc(says)}">${ic('check')}${who}<span class="word">${esc(words)}${older ? '<span class="of"> version</span>' : ''}</span></a>`;
 }
 // The file page moves focus to its list of answers.
@@ -786,10 +786,10 @@ function isNew(a) {
   const since = ts(info?.previousVisitAt);
   return !!since && ts(a.createdAt) > since && ts(a.createdAt) <= ts(info.lastVisitAt);
 }
-const newHtml = (a) => (isNew(a) ? '<span class="new">New</span>' : '');
+const newHtml = (a) => (isNew(a) ? `<span class="new">${esc(tr("New"))}</span>` : '');
 
 function accessHtml(a) {
-  const date = a.expiresAt ? ` <span class="hint">${expired(a) ? 'ended ' + esc(fmtDate(a.expiresAt)) : 'file ends in ' + timeLeft(a.expiresAt) + ' ·\u00a0' + esc(fmtDate(a.expiresAt))}</span>` : '';
+  const date = a.expiresAt ? ` <span class="hint">${expired(a) ? 'ended ' + esc(fmtDate(a.expiresAt)) : tr('file ends in ') + timeLeft(a.expiresAt) + ' ·\u00a0' + esc(fmtDate(a.expiresAt))}</span>` : '';
   return `<span class="acc ${accessClass(a)}">${ic(whoIcon(a))}${esc(whoText(a))}</span>${date}`;
 }
 function renameTitle(a) {
@@ -798,7 +798,7 @@ function renameTitle(a) {
   if (!link || link.hidden) return;
   const form = document.createElement('form');
   form.className = 'inline-title';
-  form.innerHTML = `<input type="text" maxlength="200" aria-label="Title" required><button class="btn ib sm" aria-label="Save title">${ic('check')}</button><button class="btn ib sm" aria-label="Cancel" type="button">${ic('x')}</button>`;
+  form.innerHTML = `<input type="text" maxlength="200" aria-label="${esc(tr("Title"))}" required><button class="btn ib sm" aria-label="${esc(tr("Save title"))}">${ic('check')}</button><button class="btn ib sm" aria-label="${esc(tr("Cancel"))}" type="button">${ic('x')}</button>`;
   const input = qs('input', form);
   input.value = titleOf(a);
   link.hidden = true;
@@ -819,11 +819,11 @@ function renameTitle(a) {
     if (!r.ok) {
       input.readOnly = false;
       input.focus();
-      if (r.data.code !== 'changed_elsewhere') return toast('The title is not saved. ' + whyNot(r), { error: true });
+      if (r.data.code !== 'changed_elsewhere') return toast(tr('The title is not saved. ') + whyNot(r), { error: true });
       const list = await api('GET', '/api/artifacts');
       const fresh = list.ok && list.data.find((x) => x.slug === a.slug);
       if (fresh) Object.assign(a, fresh);
-      return toast('This file was changed somewhere else. Press Enter to save your title over it.', { error: true });
+      return toast(tr('This file was changed somewhere else. Press Enter to save your title over it.'), { error: true });
     }
     a.title = title;
     a.updatedAt = r.data.updatedAt;
@@ -831,18 +831,18 @@ function renameTitle(a) {
       renderLibrary();
       fileElements.get(a.slug)?.querySelector('.ttl, .t a')?.focus();
     }
-    toast('Renamed.');
+    toast(tr('Renamed.'));
   };
 }
 // The browser downloads it, from a one-time address. Turned off and expired files too: they are
 // still the owner's.
 async function downloadFile(a, button) {
-  const done = busy(button, 'Downloading…');
+  const done = busy(button, tr('Downloading…'));
   const name = a.type === 'zip' ? a.slug + '.zip' : a.type === 'redirect' ? a.slug + '.txt' : fileName(a);
   const problem = await ownerDownload('file', name, a.slug);
   done();
-  if (problem) toast('Could not download ' + nameOf(a) + ': ' + problem, { error: true });
-  else toast('Download started: ' + name);
+  if (problem) toast(tr('Could not download ') + nameOf(a) + ': ' + problem, { error: true });
+  else toast(tr('Download started: ') + name);
 }
 function toggleSelect(slug) {
   const before = S.sel.size;
@@ -862,25 +862,25 @@ function fileMenu(anchor, a, byKeys) {
       ...(navigator.share ? [{ label: shareWords(a), icon: 'share', act: () => shareFile(a) }] : [])]),
     ...(shut(a) || !canAsk(a) ? [] : [{ label: REVIEW_WORDS, sub: reviewLine(a), icon: 'note', act: () => { anchor.focus(); askForAnswer(a); }, later: (say) => lookReviewEnds(a, say) }]),
     { label: nextWords, icon: nextIcon, act: () => { anchor.focus(); newVersion(a); } },
-    ...(shut(a) ? [] : [{ label: 'Open in new tab', icon: 'open', act: () => openFile(a) }]),
-    { label: 'Preview', icon: 'eye', act: () => { anchor.focus(); inspectFile(a.slug); } },
-    { label: 'Details', icon: 'files', act: () => { location.hash = '#a/' + encodeURIComponent(a.slug); } },
+    ...(shut(a) ? [] : [{ label: tr('Open in new tab'), icon: 'open', act: () => openFile(a) }]),
+    { label: tr('Preview'), icon: 'eye', act: () => { anchor.focus(); inspectFile(a.slug); } },
+    { label: tr('Details'), icon: 'files', act: () => { location.hash = '#a/' + encodeURIComponent(a.slug); } },
     // With a mouse the checkbox does this. On touch and by keyboard it is out of reach.
-    ...(TOUCH || byKeys ? [{ label: S.sel.has(a.slug) ? 'Deselect' : 'Select', icon: 'check', act: () => toggleSelect(a.slug) }] : []),
-    { label: stars.has(a.slug) ? 'Unstar' : 'Star', icon: 'star', act: () => toggleStar(a) },
-    { label: 'Download', icon: 'download', act: () => downloadFile(a) },
+    ...(TOUCH || byKeys ? [{ label: S.sel.has(a.slug) ? tr('Deselect') : tr('Select'), icon: 'check', act: () => toggleSelect(a.slug) }] : []),
+    { label: stars.has(a.slug) ? tr('Unstar') : tr('Star'), icon: 'star', act: () => toggleStar(a) },
+    { label: tr('Download'), icon: 'download', act: () => downloadFile(a) },
     { sep: true },
-    { label: 'Rename title', icon: 'edit', act: () => renameTitle(a) },
-    { label: 'Move to…', icon: 'move', act: async () => {
+    { label: tr('Rename title'), icon: 'edit', act: () => renameTitle(a) },
+    { label: tr('Move to…'), icon: 'move', act: async () => {
       // The dialog gives the focus back to what had it, and the menu item is gone by then.
       anchor.focus();
-      const dest = await pickProject('Move ' + nameOf(a), a.project || '', { moving: [a] });
+      const dest = await pickProject(tr('Move ') + nameOf(a), a.project || '', { moving: [a] });
       if (dest !== null) moveFiles([a.slug], dest, { told: true });
     } },
-    a.disabled ? { label: 'Turn on', icon: 'check', act: () => turnOn([a]) } : { label: 'Turn off', icon: 'off', act: () => { anchor.focus(); turnOff([a]); } },
+    a.disabled ? { label: tr('Turn on'), icon: 'check', act: () => turnOn([a]) } : { label: tr('Turn off'), icon: 'off', act: () => { anchor.focus(); turnOff([a]); } },
     { sep: true },
-    { label: 'Move to Trash', icon: 'trash', danger: true, act: () => { anchor.focus(); trashFiles([a]); } },
-  ], 'File menu');
+    { label: tr('Move to Trash'), icon: 'trash', danger: true, act: () => { anchor.focus(); trashFiles([a]); } },
+  ], tr('File menu'));
 }
 $('items').addEventListener('contextmenu', e => {
   if (e.target.closest('input')) return;
@@ -992,13 +992,13 @@ $('items').addEventListener('keydown', (e) => {
 function fileMenuButton(a) {
   return `<button type="button" tabindex="-1" class="btn btn-ghost sm ib file-more" data-file-menu="${esc(a.slug)}" aria-label="File menu for ${esc(labelOf(a))}" aria-haspopup="menu" aria-expanded="false">${ic('dots')}</button>`;
 }
-const pickHtml = (a) => `<label class="pick" title="Select"><input type="checkbox" tabindex="-1" data-pick="${esc(a.slug)}"${S.sel.has(a.slug) ? ' checked' : ''} aria-label="Select ${esc(labelOf(a))}"></label>`;
+const pickHtml = (a) => `<label class="pick" title="${esc(tr("Select"))}"><input type="checkbox" tabindex="-1" data-pick="${esc(a.slug)}"${S.sel.has(a.slug) ? ' checked' : ''} aria-label="Select ${esc(labelOf(a))}"></label>`;
 function actionsHtml(a, cls) {
   return `<button class="${cls}" type="button" tabindex="-1" data-copy="${esc(a.slug)}" aria-label="${liveWords(a)} to ${esc(labelOf(a))}" title="${liveWords(a)}"${shut(a) ? ' disabled' : ''}>${ic('copy')}</button><button class="${cls}" type="button" tabindex="-1" data-open="${esc(a.slug)}" aria-label="Open ${esc(labelOf(a))} in a new tab" title="Open in new tab"${shut(a) ? ' disabled' : ''}>${ic('open')}</button>`;
 }
 // The project's own name, on any list that mixes projects: eight clients can each have a "Monthly report".
 const projectOf = (a) => (a.project && !(S.route.name === 'project' && a.project === S.route.path) ? leafOf(a.project) : '');
-const star = (a) => (stars.has(a.slug) ? '<span class="star" aria-label="Starred">★</span> ' : '');
+const star = (a) => (stars.has(a.slug) ? `<span class="star" aria-label="${esc(tr("Starred"))}">★</span> ` : '');
 // Two files with one title look alike, and one tap can send a client the file of another client. There
 // this says which is which: the shortest end of the project path that no other of them has, and the
 // file name where the path is the same too. The whole library counts, not only what a search shows.
@@ -1020,7 +1020,7 @@ function whichOf(a, list) {
   const elsewhere = others.filter((f) => (f.project || '') !== (a.project || ''));
   let n = 1;
   while (n < mine.length && elsewhere.some((f) => parts(f).slice(-n).join('/') === mine.slice(-n).join('/'))) n++;
-  const path = mine.length ? mine.slice(-n).join(' / ') : 'No project';
+  const path = mine.length ? mine.slice(-n).join(' / ') : tr('No project');
   if (elsewhere.length === others.length) return path;
   return (elsewhere.length ? path + ' ·\u00a0' : '') + fileName(a);
 }
@@ -1043,7 +1043,7 @@ function cardHtml(a) {
   const which = whichOf(a);
   const project = which ? '' : projectOf(a);
   const named = which.endsWith(fileName(a));
-  const sr = (which ? ', ' + which : '') + ', ' + (TYPES[a.type] || a.type) + ', ' + (project ? 'in ' + project + ', ' : '') + whoText(a) + (mark ? ', ' + mark.text : '') + (a.type === 'redirect' && a.target ? ', goes to ' + a.target : '') + (isNew(a) ? ', new' : '');
+  const sr = (which ? ', ' + which : '') + ', ' + (TYPES[a.type] || a.type) + ', ' + (project ? tr('in ') + project + ', ' : '') + whoText(a) + (mark ? ', ' + mark.text : '') + (a.type === 'redirect' && a.target ? tr(', goes to ') + a.target : '') + (isNew(a) ? tr(', new') : '');
   const live = !a.preview && !off && PAGE_TYPES.has(a.type) ? ` data-live="${esc(a.slug)}"` : '';
   return `<li class="card${S.sel.has(a.slug) ? ' sel' : ''}${off ? ' off' : ''}${S.landed.has(a.slug) ? ' landed' : ''}" data-s="${esc(a.slug)}" data-which="${esc(which)}" draggable="true"><div class="sheet">
       <div class="thumb"><div class="pv"${live} aria-hidden="true">${pvInner(a)}</div>
@@ -1076,18 +1076,18 @@ function rowHtml(a) {
       <td class="act"><div>${S.route.name === 'room' ? binButton(a) : actionsHtml(a, 'btn')}${fileMenuButton(a)}</div></td>
     </tr>`;
 }
-const binButton = (a) => `<button class="btn sm bin" type="button" data-bin="${esc(a.slug)}" aria-label="Move ${esc(labelOf(a))} to Trash" title="Move to Trash">${ic('trash')}<span>Move to Trash</span></button>`;
+const binButton = (a) => `<button class="btn sm bin" type="button" data-bin="${esc(a.slug)}" aria-label="Move ${esc(labelOf(a))} to Trash" title="${esc(tr("Move to Trash"))}">${ic('trash')}<span>${esc(tr("Move to Trash"))}</span></button>`;
 const folderMeta = (p) => {
   const info = S.projects.get(p) || { descendants: 0 };
   const kids = childrenOf(p).length;
-  return info.descendants ? [plural(info.descendants, 'file'), ago(info.updatedAt)].filter(Boolean).join(' ·\u00a0') : kids ? plural(kids, 'project') + ', no files' : 'Empty';
+  return info.descendants ? [plural(info.descendants, 'file'), ago(info.updatedAt)].filter(Boolean).join(' ·\u00a0') : kids ? plural(kids, 'project') + tr(', no files') : tr('Empty');
 };
 const projectButton = (p) => `<button class="btn btn-ghost sm ib" type="button" data-pmenu="${esc(p)}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for project ${esc(leafOf(p))}">${ic('dots')}</button>`;
 function folderCardHtml(p) {
-  return `<li class="fcard" data-drop="${esc(p)}" data-dragproj="${esc(p)}" draggable="true">${ic(folderIcon(p))}<div><a class="fc-name" href="${esc(projHash(p))}">${esc(leafOf(p))}<span class="sr">, project</span></a><p class="fc-meta">${isShared(p) ? 'Shared ·\u00a0' : ''}${esc(folderMeta(p))}</p></div>${projectButton(p)}</li>`;
+  return `<li class="fcard" data-drop="${esc(p)}" data-dragproj="${esc(p)}" draggable="true">${ic(folderIcon(p))}<div><a class="fc-name" href="${esc(projHash(p))}">${esc(leafOf(p))}<span class="sr">${esc(tr(", project"))}</span></a><p class="fc-meta">${isShared(p) ? tr('Shared ·\u00a0') : ''}${esc(folderMeta(p))}</p></div>${projectButton(p)}</li>`;
 }
 function folderRowHtml(p) {
-  return `<tr data-fold="${esc(p)}" data-drop="${esc(p)}"><td class="c-pick">${ic(folderIcon(p))}</td><td class="t"><div class="l1"><a class="fold" href="${esc(projHash(p))}">${esc(leafOf(p))}</a></div><div class="rsub">${isShared(p) ? 'Shared ·\u00a0' : ''}${esc(folderMeta(p))}</div></td><td class="c-who"></td><td class="c-proj"></td><td class="c-upd"></td><td class="act"><div>${projectButton(p)}</div></td></tr>`;
+  return `<tr data-fold="${esc(p)}" data-drop="${esc(p)}"><td class="c-pick">${ic(folderIcon(p))}</td><td class="t"><div class="l1"><a class="fold" href="${esc(projHash(p))}">${esc(leafOf(p))}</a></div><div class="rsub">${isShared(p) ? tr('Shared ·\u00a0') : ''}${esc(folderMeta(p))}</div></td><td class="c-who"></td><td class="c-proj"></td><td class="c-upd"></td><td class="act"><div>${projectButton(p)}</div></td></tr>`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1114,33 +1114,33 @@ function setSort(value) {
   store.set('dk-sort', S.sort);
   resort();
   renderLibrary();
-  announce('Sorted: ' + qsa('#sort option').find((o) => o.value === value)?.textContent);
+  announce(tr('Sorted: ') + qsa('#sort option').find((o) => o.value === value)?.textContent);
 }
 const emptyDesk = (title, text, action) => `<div class="empty-desk"><h2>${title}</h2><p>${text}</p>${action}</div>`;
-const toAll = () => `<a class="btn" href="#library">${ic('back')}All files</a>`;
+const toAll = () => `<a class="btn" href="#library">${ic('back')}${esc(tr("All files"))}</a>`;
 const VIEW_EMPTY = {
-  recent: ['Nothing opened here yet', 'Files you open in this browser show up here.'],
-  starred: ['No starred files', 'Choose Star in a file’s menu to keep it here.'],
-  unfiled: ['Every file is in a project', 'A file with no project shows here.'],
-  answers: ['No answers yet', 'Copy a review link on a file and send it. What your client says shows here.'],
-  expiring: ['Nothing ends soon', 'Files that end within 30 days, and sent links that end this week, show here.'],
-  disabled: ['Nothing is turned off', 'A file you turn off shows here, so you can turn it on again.'],
-  room: ['No files here', 'Trash keeps a file for 30 days, and it takes no place under the file limit.'],
+  recent: [tr('Nothing opened here yet'), tr('Files you open in this browser show up here.')],
+  starred: [tr('No starred files'), tr('Choose Star in a file’s menu to keep it here.')],
+  unfiled: [tr('Every file is in a project'), tr('A file with no project shows here.')],
+  answers: [tr('No answers yet'), tr('Copy a review link on a file and send it. What your client says shows here.')],
+  expiring: [tr('Nothing ends soon'), tr('Files that end within 30 days, and sent links that end this week, show here.')],
+  disabled: [tr('Nothing is turned off'), tr('A file you turn off shows here, so you can turn it on again.')],
+  room: [tr('No files here'), tr('Trash keeps a file for 30 days, and it takes no place under the file limit.')],
 };
 function headText(r) {
   if (!S.loaded) return '';
   if (r.name === 'room') {
     const room = usageData && usageData.limits;
-    const order = 'Turned off and ended files come first, then the ones changed longest ago.';
-    if (!room || !room.limitFiles) return 'A file in Trash takes no place. ' + order;
+    const order = tr('Turned off and ended files come first, then the ones changed longest ago.');
+    if (!room || !room.limitFiles) return tr('A file in Trash takes no place. ') + order;
     const free = room.limitFiles - room.files;
-    return room.files + ' of ' + room.limitFiles + ' files. ' + (free > 0 ? 'There is room for ' + free + ' more.' : 'Move one to Trash to free a place.') + ' ' + order;
+    return room.files + tr(' of ') + room.limitFiles + ' files. ' + (free > 0 ? tr('There is room for ') + free + ' more.' : tr('Move one to Trash to free a place.')) + ' ' + order;
   }
   if (r.name === 'project') {
     const info = S.projects.get(r.path);
     if (!info) return '';
     const deeper = info.descendants - info.count;
-    return plural(info.count, 'file') + (deeper ? ', ' + deeper + ' more inside' : '');
+    return plural(info.count, 'file') + (deeper ? ', ' + deeper + tr(' more inside') : '');
   }
   return plural(views.has(r.name) ? S.items.filter(inScope).length : S.items.length, 'file');
 }
@@ -1154,13 +1154,13 @@ function libraryNotice() {
   try { url = new URL(base); } catch {}
   if (url && /^https?:$/.test(url.protocol) && !localAddress(url.hostname)) return '';
   const what = url && /^https?:$/.test(url.protocol)
-    ? `Shared links point to <code>${esc(url.host)}</code>, so they do not open on other devices. Set <code>${name}</code> to an address others can reach, then restart the server.`
-    : `Shared links start with <code>${esc(base)}</code>, which is not a complete address. Set <code>${name}=${esc(location.origin)}</code> or the like, then restart the server.`;
-  return `${ic('off')}<span>${what} <a href="https://github.com/anvilnine/artifacts/blob/main/docs/deploy.md#links-point-to-localhost" target="_blank" rel="noopener noreferrer">How to set it</a></span>`;
+    ? `${esc(tr("Shared links point to"))} <code>${esc(url.host)}</code>${esc(tr(", so they do not open on other devices. Set"))} <code>${name}</code> ${esc(tr("to an address others can reach, then restart the server."))}`
+    : `${esc(tr("Shared links start with"))} <code>${esc(base)}</code>${esc(tr(", which is not a complete address. Set"))} <code>${name}=${esc(location.origin)}</code> ${esc(tr("or the like, then restart the server."))}`;
+  return `${ic('off')}<span>${what} <a href="https://github.com/anvilnine/artifacts/blob/main/docs/deploy.md#links-point-to-localhost" target="_blank" rel="noopener noreferrer">${esc(tr("How to set it"))}</a></span>`;
 }
 function renderHead() {
   const r = S.route;
-  $('libTitle').textContent = r.name === 'project' ? leafOf(r.path) : views.get(r.name)?.label || 'Library';
+  $('libTitle').textContent = r.name === 'project' ? leafOf(r.path) : views.get(r.name)?.label || tr('Library');
   // No count before the list has arrived, or when it never did.
   $('libSub').textContent = headText(r);
   $('vLibrary').classList.toggle('in-room', r.name === 'room');
@@ -1179,9 +1179,9 @@ function renderLibrary() {
   renderHead();
   syncArrivals();
   renderSoonPick();
-  const searchScope = r.name === 'project' ? leafOf(r.path) + ' and below' : (r.name !== 'room' && views.get(r.name)?.label) || 'all files';
-  $('search').placeholder = 'Search ' + searchScope;
-  $('search').setAttribute('aria-label', 'Search ' + searchScope);
+  const searchScope = r.name === 'project' ? leafOf(r.path) + tr(' and below') : (r.name !== 'room' && views.get(r.name)?.label) || tr('all files');
+  $('search').placeholder = tr('Search ') + searchScope;
+  $('search').setAttribute('aria-label', tr('Search ') + searchScope);
   $('projMenuBtn').hidden = r.name !== 'project' || !S.projects.has(r.path);
   renderTabs();
   fillFilters(scope);
@@ -1193,13 +1193,13 @@ function renderLibrary() {
   if (!S.loaded) {
     renderChips();
     $('count').textContent = '';
-    box.innerHTML = S.loadError ? loadErrorHtml() : `<p class="sr" role="status">Loading your files…</p><ul class="desk" aria-hidden="true">${'<li class="skel"></li>'.repeat(8)}</ul>`;
+    box.innerHTML = S.loadError ? loadErrorHtml() : `<p class="sr" role="status">${esc(tr("Loading your files…"))}</p><ul class="desk" aria-hidden="true">${'<li class="skel"></li>'.repeat(8)}</ul>`;
     return;
   }
   if (r.name === 'project' && !S.projects.has(r.path)) {
     renderChips();
     $('count').textContent = '';
-    box.innerHTML = emptyDesk('No project at this address', 'It may have been renamed or deleted.', toAll());
+    box.innerHTML = emptyDesk(tr('No project at this address'), tr('It may have been renamed or deleted.'), toAll());
     S.shown = [];
     syncBulk();
     return;
@@ -1210,11 +1210,11 @@ function renderLibrary() {
   if (!listShown()) {
     if (r.name === 'project' && S.projects.has(r.path)) {
       const add = depthOf(r.path) < 4 ? `<button class="btn btn-ghost sm" type="button" data-newproj="${esc(r.path)}">${ic('folder-plus')}New sub-project</button>` : '';
-      if (folders.length) html += `<div data-sec="folders"><div class="sec-label"><h2>Projects inside</h2>${add}</div><ul class="desk folders" aria-label="Projects inside">${folders.map(folderCardHtml).join('')}</ul></div><div class="sec-label" data-sec="fileslabel"><h2>Files</h2></div>`;
+      if (folders.length) html += `<div data-sec="folders"><div class="sec-label"><h2>${esc(tr("Projects inside"))}</h2>${add}</div><ul class="desk folders" aria-label="${esc(tr("Projects inside"))}">${folders.map(folderCardHtml).join('')}</ul></div><div class="sec-label" data-sec="fileslabel"><h2>${esc(tr("Files"))}</h2></div>`;
     }
-    html += `<ul class="desk files" aria-label="Files" aria-describedby="filesKeys" data-sec="files"></ul>`;
+    html += `<ul class="desk files" aria-label="${esc(tr("Files"))}" aria-describedby="filesKeys" data-sec="files"></ul>`;
   } else {
-    html = `<div class="tbl-wrap" data-sec="files"><table class="tbl${r.name === 'room' ? ' tbl-room' : ''}" aria-describedby="filesKeys"><caption class="sr">Files</caption><thead><tr><th class="c-pick"><label class="pick" title="Select all"><input type="checkbox" data-pickall aria-label="Select all files shown"></label></th><th>Name</th><th class="c-who">Who can open it</th><th class="c-proj">Project</th><th class="c-upd">Changed</th><th class="act"><span class="sr">Actions</span></th></tr></thead><tbody>${folders.map(folderRowHtml).join('')}</tbody></table></div>`;
+    html = `<div class="tbl-wrap" data-sec="files"><table class="tbl${r.name === 'room' ? ' tbl-room' : ''}" aria-describedby="filesKeys"><caption class="sr">${esc(tr("Files"))}</caption><thead><tr><th class="c-pick"><label class="pick" title="${esc(tr("Select all"))}"><input type="checkbox" data-pickall aria-label="${esc(tr("Select all files shown"))}"></label></th><th>${esc(tr("Name"))}</th><th class="c-who">${esc(tr("Who can open it"))}</th><th class="c-proj">${esc(tr("Project"))}</th><th class="c-upd">${esc(tr("Changed"))}</th><th class="act"><span class="sr">${esc(tr("Actions"))}</span></th></tr></thead><tbody>${folders.map(folderRowHtml).join('')}</tbody></table></div>`;
   }
   html += `<div data-sec="empty" hidden></div>`;
   box.innerHTML = html;
@@ -1273,10 +1273,10 @@ function applyFilter() {
     empty.hidden = !none;
     let content = '';
     if (none) {
-      if (filt) content = emptyDesk(query ? 'No file matches “' + esc(query) + '”' : 'No file matches these filters', r.name === 'project' ? 'Looked in ' + esc(leafOf(r.path)) + ' and the projects inside it.' : views.has(r.name) ? 'Looked in ' + esc(views.get(r.name).label) + '.' : 'Looked at every file.', `<button class="btn" type="button" data-rmchip="all">${query && !S.chips.length ? 'Clear the search' : 'Show every file'}</button>`);
-      else if (r.name === 'project') content = emptyDesk('No files in ' + esc(leafOf(r.path)) + ' yet', 'A file you publish here is filed in it.', `<button class="btn btn-blue" type="button" data-new>${ic('plus')}New file</button>`);
+      if (filt) content = emptyDesk(query ? tr('No file matches “') + esc(query) + '”' : tr('No file matches these filters'), r.name === 'project' ? tr('Looked in ') + esc(leafOf(r.path)) + tr(' and the projects inside it.') : views.has(r.name) ? tr('Looked in ') + esc(views.get(r.name).label) + '.' : tr('Looked at every file.'), `<button class="btn" type="button" data-rmchip="all">${query && !S.chips.length ? tr('Clear the search') : tr('Show every file')}</button>`);
+      else if (r.name === 'project') content = emptyDesk(tr('No files in ') + esc(leafOf(r.path)) + ' yet', tr('A file you publish here is filed in it.'), `<button class="btn btn-blue" type="button" data-new>${ic('plus')}${esc(tr("New file"))}</button>`);
       else if (views.has(r.name)) content = emptyDesk(...VIEW_EMPTY[r.name].map(esc), toAll());
-      else content = emptyDesk('No files yet', 'A file you publish shows up here.', `<button class="btn btn-blue" type="button" data-new>${ic('plus')}New file</button>`);
+      else content = emptyDesk(tr('No files yet'), tr('A file you publish shows up here.'), `<button class="btn btn-blue" type="button" data-new>${ic('plus')}${esc(tr("New file"))}</button>`);
     }
     if (empty.innerHTML !== content) empty.innerHTML = content;
   }
@@ -1288,8 +1288,8 @@ function applyFilter() {
     dropped++;
     markPicked(slug);
   }
-  if (dropped && S.sel.size) announce(plural(S.sel.size, 'file') + ' still selected; the filter hides the rest.');
-  $('count').textContent = filt ? 'Showing ' + shown.length + ' of ' + total : '';
+  if (dropped && S.sel.size) announce(plural(S.sel.size, 'file') + tr(' still selected; the filter hides the rest.'));
+  $('count').textContent = filt ? tr('Showing ') + shown.length + tr(' of ') + total : '';
   renderChips();
   syncBulk();
 }
@@ -1386,7 +1386,7 @@ async function lookAgain(asked) {
   FRESH.busy = false;
   if (res && res.status === 401) return sessionLost();
   if (!Array.isArray(rows)) {
-    return offline((res ? 'The server did not answer.' : 'No connection.') + ' These are the files as of ' + new Date(FRESH.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.');
+    return offline((res ? tr('The server did not answer.') : tr('No connection.')) + tr(' These are the files as of ') + new Date(FRESH.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.');
   }
   FRESH.at = Date.now();
   offline('');
@@ -1418,7 +1418,7 @@ function mergeRows(rows) {
       S.sel.delete(a.slug);
       if (!el) continue;
       // Under the pointer the card stays, and says so. It leaves at the next redraw.
-      if (under_) { el.classList.add('gone'); el.setAttribute('inert', ''); el.title = 'No longer here'; }
+      if (under_) { el.classList.add('gone'); el.setAttribute('inert', ''); el.title = tr('No longer here'); }
       else { el.remove(); fileElements.delete(a.slug); S.shown = S.shown.filter((s) => s !== a.slug); }
     }
     S.items = S.items.filter((a) => here.has(a.slug));
@@ -1488,7 +1488,7 @@ function firstArrivals(fresh) {
   const card = fileElements.get(S.shown[0]);
   if (card && card.getBoundingClientRect().bottom > innerHeight * 0.8) card.scrollIntoView({ block: 'center' });
   // Connect says for itself that the first file arrived.
-  if (isDesk(S.route)) toast(fresh.length === 1 ? labelOf(fresh[0]) + ' is in your library.' : plural(fresh.length, 'file') + ' are in your library.', { said: true });
+  if (isDesk(S.route)) toast(fresh.length === 1 ? labelOf(fresh[0]) + tr(' is in your library.') : plural(fresh.length, 'file') + tr(' are in your library.'), { said: true });
 }
 $('arrivals').addEventListener('click', () => {
   const fresh = [...FRESH.waiting.values()];
@@ -1500,7 +1500,7 @@ $('arrivals').addEventListener('click', () => {
   }
 });
 $('offlineRetry').addEventListener('click', async (e) => {
-  const done = busy(e.currentTarget, 'Trying…');
+  const done = busy(e.currentTarget, tr('Trying…'));
   await lookAgain(true);
   done();
 });
@@ -1524,8 +1524,8 @@ function markPicked(slug) {
 function selectionChanged(before) {
   syncBulk();
   const n = S.sel.size;
-  if (!n) announce('Selection cleared.');
-  else announce(plural(n, 'file') + ' selected.' + (before ? '' : ' Press B for bulk actions, Escape to clear.'));
+  if (!n) announce(tr('Selection cleared.'));
+  else announce(plural(n, 'file') + ' selected.' + (before ? '' : tr(' Press B for bulk actions, Escape to clear.')));
 }
 document.addEventListener('click', (e) => {
   const cb = e.target.closest('input[data-pick]');
@@ -1566,7 +1566,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !typing) {
     e.preventDefault();
     clearSelection();
-    announce('Selection cleared.');
+    announce(tr('Selection cleared.'));
     const back = fileElements.get(lastPick)?.querySelector('[data-pick]');
     if (back && !back.closest('[hidden]')) back.focus(); else $('main').focus({ preventScroll: true });
   } else if ((e.key === 'b' || e.key === 'B') && !typing && !e.target.closest('#bulk')) {
@@ -1588,15 +1588,15 @@ function syncBulk() {
   const on = !!n && isDesk(S.route) && !$('vLibrary').hidden;
   $('bulk').hidden = !on;
   document.body.classList.toggle('has-bulk', on);
-  $('selCount').textContent = working ? CHANGING.doing + '…' + (CHANGING.total > 1 ? ' ' + CHANGING.done + ' of ' + CHANGING.total : '') : n + ' selected';
+  $('selCount').textContent = working ? CHANGING.doing + '…' + (CHANGING.total > 1 ? ' ' + CHANGING.done + tr(' of ') + CHANGING.total : '') : n + ' selected';
   // A disabled button drops focus. Hold it on the status, then give it back.
   if (working && $('bulk').contains(document.activeElement) && document.activeElement !== $('selCount')) { bulkFocus = document.activeElement; $('selCount').focus({ preventScroll: true }); }
   for (const b of qsa('button', $('bulk'))) b.disabled = working;
   if (closedNow()) $('bCopy').disabled = true;
   if (!working && bulkFocus) { if (document.activeElement === $('selCount') && on) bulkFocus.focus({ preventScroll: true }); bulkFocus = null; }
   const list = selected();
-  qs('span', $('bDisable')).textContent = list.length && list.every((a) => a.disabled) ? 'Turn on' : 'Turn off';
-  qs('span', $('bCopy')).textContent = localServer() ? 'Copy for testing' : 'Copy links';
+  qs('span', $('bDisable')).textContent = list.length && list.every((a) => a.disabled) ? tr('Turn on') : tr('Turn off');
+  qs('span', $('bCopy')).textContent = localServer() ? tr('Copy for testing') : tr('Copy links');
   const pa = qs('[data-pickall]');
   if (pa) {
     const shown = S.shown || [];
@@ -1609,11 +1609,11 @@ document.addEventListener('changes', syncBulk);
 const selected = () => { const vis = new Set(S.shown || []); return S.items.filter((a) => S.sel.has(a.slug) && vis.has(a.slug)); };
 const commonProject = (list) => { const ps = [...new Set(list.map((a) => a.project || ''))]; return ps.length === 1 ? ps[0] : null; };
 const cleanTag = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+/, '').slice(0, 32);
-$('bClear').addEventListener('click', () => { clearSelection(); announce('Selection cleared.'); $('search').focus(); });
+$('bClear').addEventListener('click', () => { clearSelection(); announce(tr('Selection cleared.')); $('search').focus(); });
 function copyLinks(picked) {
   if (closedNow()) return toast(closedWords(), { error: true });
   const list = picked.filter((a) => !a.disabled && !expired(a));
-  if (!list.length) return toast('Turned off and ended files have no working link to copy.', { error: true });
+  if (!list.length) return toast(tr('Turned off and ended files have no working link to copy.'), { error: true });
   const lines = (urls) => urls.length === 1 ? urls[0] : list.map((a, i) => titleOf(a) + (a.app && a.app.version ? ' ' + a.app.version + (a.app.build && a.app.build !== a.app.version ? ' (' + a.app.build + ')' : '') : '') + '\n' + urls[i]).join('\n\n');
   let text = '';
   const p = Promise.all(list.map((a) => a.visibility === 'private' ? mintLink(a) : canonicalLink(a))).then((urls) => (text = lines(urls)));
@@ -1621,36 +1621,36 @@ function copyLinks(picked) {
     if (ok) {
       const left = picked.length - list.length;
       const here = onlyHere(text);
-      if (here) return toast('Copied for testing. ' + reachText(here));
+      if (here) return toast(tr('Copied for testing. ') + reachText(here));
       offerSender();
       return toast([plural(list.length, 'link') + ' copied.',
-        list.some((a) => a.visibility === 'private') && 'Anyone with a private link can open that file.',
-        list.some((a) => a.visibility === 'password') && 'Send passwords separately.',
-        left && plural(left, 'turned off or ended file') + ' left out.'].filter(Boolean).join(' '));
+        list.some((a) => a.visibility === 'private') && tr('Anyone with a private link can open that file.'),
+        list.some((a) => a.visibility === 'password') && tr('Send passwords separately.'),
+        left && plural(left, 'turned off or ended file') + tr(' left out.')].filter(Boolean).join(' '));
     }
-    if (text) return copyByHand(text, 'Links');
-    p.catch((err) => toast(err.message + '. No links were copied. Try again.', { error: true }));
+    if (text) return copyByHand(text, tr('Links'));
+    p.catch((err) => toast(err.message + tr('. No links were copied. Try again.'), { error: true }));
   });
 }
 $('bCopy').addEventListener('click', () => copyLinks(selected()));
 async function bulkMove() {
   const list = selected();
-  const to = await pickProject('Move ' + fileNames(list), commonProject(list), { moving: list });
+  const to = await pickProject(tr('Move ') + fileNames(list), commonProject(list), { moving: list });
   if (to !== null) moveFiles(list.map((a) => a.slug), to, { told: true });
 }
 async function bulkTag() {
   const list = selected();
   const box = document.createElement('div');
   const tags = [...new Set(S.items.flatMap((a) => a.tags || []))].sort();
-  box.innerHTML = `<label class="field"><span>Tag</span><input type="text" list="bulkTags" autocapitalize="none" spellcheck="false" placeholder="e.g. launch"><span class="hint">Lowercase letters, numbers and dashes. Added to every selected file; their other tags stay.</span></label><datalist id="bulkTags">${tags.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`;
+  box.innerHTML = `<label class="field"><span>${esc(tr("Tag"))}</span><input type="text" list="bulkTags" autocapitalize="none" spellcheck="false" placeholder="${esc(tr("e.g. launch"))}"><span class="hint">${esc(tr("Lowercase letters, numbers and dashes. Added to every selected file; their other tags stay."))}</span></label><datalist id="bulkTags">${tags.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`;
   const input = qs('input', box);
-  const tag = await ask({ title: 'Tag ' + fileNames(list), node: box, read: () => cleanTag(input.value), okText: 'Add tag', focus: input, validate: (v) => v ? '' : 'Type a tag first.' });
+  const tag = await ask({ title: tr('Tag ') + fileNames(list), node: box, read: () => cleanTag(input.value), okText: tr('Add tag'), focus: input, validate: (v) => v ? '' : tr('Type a tag first.') });
   if (tag) tagFiles(list, tag);
 }
 const bulkToggle = () => { const list = selected(); return list.every((a) => a.disabled) ? turnOn(list) : turnOff(list); };
 async function bulkDelete() {
   const list = selected();
-  if (!(await confirmDlg('Delete ' + fileNames(list) + ' for good?', 'Their links stop opening for everyone. ' + MAY_STILL('one') + ' They do not go to Trash. You have a few seconds to undo.', 'Delete for good', true))) return;
+  if (!(await confirmDlg(tr('Delete ') + fileNames(list) + tr(' for good?'), tr('Their links stop opening for everyone. ') + MAY_STILL('one') + tr(' They do not go to Trash. You have a few seconds to undo.'), tr('Delete for good'), true))) return;
   clearSelection();
   // The bar goes away under the keyboard: focus moves to Undo, which holds the timer while it
   // has focus, so a keyboard user can take it back.
@@ -1670,20 +1670,20 @@ $('bMore').addEventListener('click', () => {
   const rest = (S.shown || []).filter((s) => !S.sel.has(s));
   openMenu($('bMore'), [
     { head: plural(selected().length, 'file') },
-    ...(rest.length ? [{ label: 'Select all ' + S.shown.length + ' shown', icon: 'check', act: () => {
+    ...(rest.length ? [{ label: tr('Select all ') + S.shown.length + ' shown', icon: 'check', act: () => {
       const before = S.sel.size;
       rest.forEach((s) => { S.sel.add(s); markPicked(s); });
       selectionChanged(before);
     } }] : []),
     ...(phone ? [
-      { label: 'Tag', icon: 'tag', act: bulkTag },
-      { label: 'Who can open', icon: 'lock', act: () => askAccess(selected()) },
-      { label: off ? 'Turn on' : 'Turn off', icon: off ? 'check' : 'off', act: bulkToggle },
+      { label: tr('Tag'), icon: 'tag', act: bulkTag },
+      { label: tr('Who can open'), icon: 'lock', act: () => askAccess(selected()) },
+      { label: off ? tr('Turn on') : tr('Turn off'), icon: off ? 'check' : 'off', act: bulkToggle },
       { sep: true },
-      { label: 'Move to Trash', icon: 'trash', act: () => trashFiles(selected()) },
+      { label: tr('Move to Trash'), icon: 'trash', act: () => trashFiles(selected()) },
     ] : []),
-    { label: 'Delete for good', icon: 'trash', danger: true, act: bulkDelete },
-  ], 'More actions');
+    { label: tr('Delete for good'), icon: 'trash', danger: true, act: bulkDelete },
+  ], tr('More actions'));
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1695,13 +1695,13 @@ function pickProject(title, current, opts) {
   opts = opts || {};
   const box = document.createElement('div');
   const name = 'pp' + Math.random().toString(36).slice(2, 7);
-  const rows = [['', 'No project', 0], ...allPaths().map((p) => [p, leafOf(p), depthOf(p) - 1])];
-  box.innerHTML = `<ul class="plist" role="radiogroup" aria-label="Projects">${rows.filter(([p]) => !(opts.excludeRoot && p === '')).map(([p, n, d]) => {
+  const rows = [['', tr('No project'), 0], ...allPaths().map((p) => [p, leafOf(p), depthOf(p) - 1])];
+  box.innerHTML = `<ul class="plist" role="radiogroup" aria-label="${esc(tr("Projects"))}">${rows.filter(([p]) => !(opts.excludeRoot && p === '')).map(([p, n, d]) => {
       const dis = opts.disable && opts.disable(p);
-      return `<li><label style="padding-left:${10 + d * 18}px"><input type="radio" name="${name}" value="${esc(p)}"${p === current ? ' checked' : ''}${dis ? ' disabled' : ''}>${ic(p ? folderIcon(p) : 'files')}<span class="nm">${esc(opts.rootLabel && p === '' ? opts.rootLabel : n)}</span>${isShared(p) ? '<span class="badge">Shared</span>' : ''}</label></li>`;
+      return `<li><label style="padding-left:${10 + d * 18}px"><input type="radio" name="${name}" value="${esc(p)}"${p === current ? ' checked' : ''}${dis ? ' disabled' : ''}>${ic(p ? folderIcon(p) : 'files')}<span class="nm">${esc(opts.rootLabel && p === '' ? opts.rootLabel : n)}</span>${isShared(p) ? `<span class="badge">${esc(tr("Shared"))}</span>` : ''}</label></li>`;
     }).join('')}</ul>
     <p class="shared-note" role="status" hidden></p>
-    <label class="field"><span>Or a new project inside the one picked</span><input type="text" placeholder="Name" autocomplete="off"></label>`;
+    <label class="field"><span>${esc(tr("Or a new project inside the one picked"))}</span><input type="text" placeholder="${esc(tr("Name"))}" autocomplete="off"></label>`;
   const input = qs('input[type=text]', box);
   const note = qs('.shared-note', box);
   const read = () => {
@@ -1713,9 +1713,9 @@ function pickProject(title, current, opts) {
   const tell = () => { if (opts.moving) sharedNote(note, widens(opts.moving, read() || '')); };
   box.addEventListener('input', tell);
   box.addEventListener('change', tell);
-  return ask({ title, node: box, read, okText: opts.okText || 'Move', focus: qs('input:checked', box) || qs('input[type=radio]:not(:disabled)', box),
+  return ask({ title, node: box, read, okText: opts.okText || tr('Move'), focus: qs('input:checked', box) || qs('input[type=radio]:not(:disabled)', box),
     validate: async (v) => {
-      if (v === null) return 'Pick a project.';
+      if (v === null) return tr('Pick a project.');
       if (v === '') return '';
       const p = pathError(v);
       if (p) return p;
@@ -1730,7 +1730,7 @@ async function createProject(path, opts) {
   opts = opts || {};
   if (S.projectsApi) {
     const r = await api('POST', '/api/projects', { path });
-    if (!r.ok && r.status !== 409) return { error: errText(r, 'Could not create ' + pathLabel(path) + '.') };
+    if (!r.ok && r.status !== 409) return { error: errText(r, tr('Could not create ') + pathLabel(path) + '.') };
     path = (r.data && r.data.path) || path;
     S.registry.add(path);
   } else {
@@ -1738,22 +1738,22 @@ async function createProject(path, opts) {
   }
   deriveProjects();
   renderAll();
-  if (!opts.quiet) toast(S.projectsApi ? 'Created ' + pathLabel(path) + '.' : 'Created ' + pathLabel(path) + '. This server keeps a project only while it holds a file, so move one in before you reload.');
+  if (!opts.quiet) toast(S.projectsApi ? tr('Created ') + pathLabel(path) + '.' : tr('Created ') + pathLabel(path) + tr('. This server keeps a project only while it holds a file, so move one in before you reload.'));
   return { path };
 }
 // opts.stay: create it and answer the path, without opening it (the file page's button).
 async function newProject(parent, opts) {
   opts = opts || {};
   const box = document.createElement('div');
-  box.innerHTML = `<label class="field"><span>Inside</span><select>${['', ...allPaths().filter((p) => depthOf(p) < 4)].map((p) => `<option value="${esc(p)}"${p === parent ? ' selected' : ''}>${p ? esc(pathLabel(p)) : 'Top level'}</option>`).join('')}</select></label>
-      <label class="field"><span>Name</span><input type="text" autocomplete="off" maxlength="64" placeholder="e.g. Website"><span class="hint">Letters, numbers, spaces and - _ . , &amp; + ( ) ’</span></label>`;
+  box.innerHTML = `<label class="field"><span>${esc(tr("Inside"))}</span><select>${['', ...allPaths().filter((p) => depthOf(p) < 4)].map((p) => `<option value="${esc(p)}"${p === parent ? ' selected' : ''}>${p ? esc(pathLabel(p)) : tr('Top level')}</option>`).join('')}</select></label>
+      <label class="field"><span>${esc(tr("Name"))}</span><input type="text" autocomplete="off" maxlength="64" placeholder="${esc(tr("e.g. Website"))}"><span class="hint">Letters, numbers, spaces and - _ . , &amp; + ( ) ’</span></label>`;
   const sel = qs('select', box), input = qs('input', box);
   const read = () => normPath((sel.value ? sel.value + '/' : '') + input.value.replace(/\//g, ' ').trim());
   let made = '';
-  const path = await ask({ title: 'New project', node: box, read, okText: 'Create project', focus: input,
+  const path = await ask({ title: tr('New project'), node: box, read, okText: tr('Create project'), focus: input,
     validate: async (v) => {
-      if (!input.value.trim()) return 'Give it a name.';
-      const bad = pathError(v) || (S.projects.has(v) ? pathLabel(v) + ' already exists.' : '');
+      if (!input.value.trim()) return tr('Give it a name.');
+      const bad = pathError(v) || (S.projects.has(v) ? pathLabel(v) + tr(' already exists.') : '');
       if (bad) return bad;
       const c = await createProject(v, { quiet: true });
       if (c.error) return c.error;
@@ -1761,7 +1761,7 @@ async function newProject(parent, opts) {
       return '';
     } });
   if (!path || !made) return '';
-  toast('Created ' + pathLabel(made) + '.' + (S.projectsApi ? '' : ' This server keeps a project only while it holds a file, so move one in before you reload.'));
+  toast(tr('Created ') + pathLabel(made) + '.' + (S.projectsApi ? '' : tr(' This server keeps a project only while it holds a file, so move one in before you reload.')));
   if (!opts.stay) location.hash = projHash(made);
   return made;
 }
@@ -1772,7 +1772,7 @@ async function renameProject(from, to, opts) {
     // everything into it, which the server does with merge.
     // Sub-projects join their namesakes, and any of those may be shared.
     const widened = () => S.items.filter((a) => under(a.project, from)).map((a) => widens([a], to + a.project.slice(from.length))).find(Boolean);
-    const offer = () => confirmDlg('Move everything into ' + pathLabel(to) + '?', pathLabel(to) + ' already exists. Its files stay, and everything in ' + pathLabel(from) + ' joins them. Links to the files do not change.' + (widened() ? ' ' + widened() : ''), 'Merge into it');
+    const offer = () => confirmDlg(tr('Move everything into ') + pathLabel(to) + '?', pathLabel(to) + tr(' already exists. Its files stay, and everything in ') + pathLabel(from) + tr(' joins them. Links to the files do not change.') + (widened() ? ' ' + widened() : ''), tr('Merge into it'));
     let merge = false;
     if (S.projects.has(to)) { if (!(await offer())) return false; merge = true; }
     let r = await api('POST', '/api/projects/rename', merge ? { from, to, merge } : { from, to });
@@ -1787,12 +1787,12 @@ async function renameProject(from, to, opts) {
       renderAll();
       const left = S.items.filter((x) => under(x.project, from));
       if (left.length && S.items.some((x) => under(x.project, to))) reportStopped(left, from, r);
-      else toast(leafOf(from) + ' is not renamed. ' + whyNot(r), { error: true });
+      else toast(leafOf(from) + tr(' is not renamed. ') + whyNot(r), { error: true });
       return false;
     }
   } else {
     const list = S.items.filter((a) => under(a.project, from));
-    if (!(await changeMany(list, { patch: (a) => ({ project: to + a.project.slice(from.length) }), doing: 'Renaming the project' }))) return false;
+    if (!(await changeMany(list, { patch: (a) => ({ project: to + a.project.slice(from.length) }), doing: tr('Renaming the project') }))) return false;
     for (const p of [...S.localFolders]) if (under(p, from)) { S.localFolders.delete(p); S.localFolders.add(to + p.slice(from.length)); }
   }
   for (const p of [...S.expanded]) if (under(p, from)) { S.expanded.delete(p); S.expanded.add(to + p.slice(from.length)); }
@@ -1803,34 +1803,34 @@ async function renameProject(from, to, opts) {
   return true;
 }
 async function moveProject(from, newParent) {
-  if (newParent === from || under(newParent, from)) return toast('A project cannot go inside itself.', { error: true });
+  if (newParent === from || under(newParent, from)) return toast(tr('A project cannot go inside itself.'), { error: true });
   const to = (newParent ? newParent + '/' : '') + leafOf(from);
   if (to === from) return;
-  if (!S.projectsApi && S.projects.has(to)) return toast(pathLabel(to) + ' already exists.', { error: true });
+  if (!S.projectsApi && S.projects.has(to)) return toast(pathLabel(to) + tr(' already exists.'), { error: true });
   const err = pathError(to);
   if (err) return toast(err, { error: true });
-  if (await renameProject(from, to)) toast('Moved ' + leafOf(from) + ' into ' + (newParent ? pathLabel(newParent) : 'the top level') + '.');
+  if (await renameProject(from, to)) toast(tr('Moved ') + leafOf(from) + ' into ' + (newParent ? pathLabel(newParent) : tr('the top level')) + '.');
 }
 // Only an empty project goes. It asks first, and sends the deletes still waiting on their Undo.
 async function deleteProject(p) {
   const info = S.projects.get(p);
   if (!info) return;
-  if (info.descendants) return ask({ title: pathLabel(p) + ' is not empty', body: 'It holds ' + plural(info.descendants, 'file') + '. Move or delete them first; a project is only deleted once nothing is inside.', noOk: true, cancelText: 'OK' });
+  if (info.descendants) return ask({ title: pathLabel(p) + tr(' is not empty'), body: tr('It holds ') + plural(info.descendants, 'file') + tr('. Move or delete them first; a project is only deleted once nothing is inside.'), noOk: true, cancelText: 'OK' });
   // Files deleted a moment ago are still on the server until their Undo runs out. Say so,
   // and send those deletes first, or the server would count them and refuse.
   const pend = [...S.pendingDeletes.values()].filter((a) => under(a.project, p)).length;
-  const body = (childrenOf(p).length ? 'Its empty sub-projects go with it.' : 'It is empty, so no file is touched.') + (pend ? ' The ' + plural(pend, 'file') + ' you just deleted from it go for good now, with no Undo.' : '');
-  if (!(await confirmDlg('Delete ' + pathLabel(p) + '?', body, 'Delete project', true))) return;
+  const body = (childrenOf(p).length ? tr('Its empty sub-projects go with it.') : tr('It is empty, so no file is touched.')) + (pend ? tr(' The ') + plural(pend, 'file') + tr(' you just deleted from it go for good now, with no Undo.') : '');
+  if (!(await confirmDlg(tr('Delete ') + pathLabel(p) + '?', body, tr('Delete project'), true))) return;
   await flushDeletes((a) => under(a.project, p));
   if (S.projectsApi) {
     const r = await api('DELETE', '/api/projects?path=' + encodeURIComponent(p));
     // 404: it went with its last file (a folder that only a file kept alive).
-    if (!r.ok && r.status !== 404) return toast(errText(r, 'The project was not deleted. Try again'), { error: true });
+    if (!r.ok && r.status !== 404) return toast(errText(r, tr('The project was not deleted. Try again')), { error: true });
   }
   for (const q of [...S.localFolders]) if (under(q, p)) S.localFolders.delete(q);
   await loadData();
   for (const [key, tab] of S.tabs) if (under(tab.path, p)) S.tabs.delete(key);
-  toast('Deleted ' + leafOf(p) + '.');
+  toast(tr('Deleted ') + leafOf(p) + '.');
   if (S.route.name === 'project' && under(S.route.path, p)) location.hash = parentOf(p) ? projHash(parentOf(p)) : '#library';
   else renderAll();
 }
@@ -1839,23 +1839,23 @@ function projectMenu(anchor, p) {
   if (!info) return;
   openMenu(anchor, [
     { head: pathLabel(p) },
-    { label: 'Open', icon: 'folder', act: () => { location.hash = projHash(p); } },
-    { label: 'Open in a new tab', icon: 'plus', act: () => openInNewTab(projHash(p)) },
-    ...(depthOf(p) < 4 ? [{ label: 'New sub-project', icon: 'folder-plus', act: () => newProject(p) }] : []),
-    { label: 'Rename', icon: 'edit', act: async () => {
-      const name = await ask({ title: 'Rename ' + pathLabel(p), body: 'Everything inside keeps its place. Links to the files do not change.', input: { label: 'Name', value: leafOf(p), maxlength: 64 }, okText: 'Rename',
-        validate: (v) => { const to = normPath((parentOf(p) ? parentOf(p) + '/' : '') + v.replace(/\//g, ' ')); return pathError(to) || (!S.projectsApi && to !== p && S.projects.has(to) ? pathLabel(to) + ' already exists.' : ''); } });
+    { label: tr('Open'), icon: 'folder', act: () => { location.hash = projHash(p); } },
+    { label: tr('Open in a new tab'), icon: 'plus', act: () => openInNewTab(projHash(p)) },
+    ...(depthOf(p) < 4 ? [{ label: tr('New sub-project'), icon: 'folder-plus', act: () => newProject(p) }] : []),
+    { label: tr('Rename'), icon: 'edit', act: async () => {
+      const name = await ask({ title: tr('Rename ') + pathLabel(p), body: tr('Everything inside keeps its place. Links to the files do not change.'), input: { label: tr('Name'), value: leafOf(p), maxlength: 64 }, okText: tr('Rename'),
+        validate: (v) => { const to = normPath((parentOf(p) ? parentOf(p) + '/' : '') + v.replace(/\//g, ' ')); return pathError(to) || (!S.projectsApi && to !== p && S.projects.has(to) ? pathLabel(to) + tr(' already exists.') : ''); } });
       if (name === null) return;
       const to = normPath((parentOf(p) ? parentOf(p) + '/' : '') + name.replace(/\//g, ' '));
-      if (await renameProject(p, to)) toast('Renamed to ' + leafOf(to) + '.');
+      if (await renameProject(p, to)) toast(tr('Renamed to ') + leafOf(to) + '.');
     } },
-    { label: 'Move to…', icon: 'move', act: async () => {
-      const dest = await pickProject('Move ' + pathLabel(p), parentOf(p), { rootLabel: 'Top level', okText: 'Move', disable: (q) => under(q, p) || depthOf(q) + 1 + maxDepthBelow(p) > 4 });
+    { label: tr('Move to…'), icon: 'move', act: async () => {
+      const dest = await pickProject(tr('Move ') + pathLabel(p), parentOf(p), { rootLabel: tr('Top level'), okText: tr('Move'), disable: (q) => under(q, p) || depthOf(q) + 1 + maxDepthBelow(p) > 4 });
       if (dest !== null) moveProject(p, dest);
     } },
     { sep: true },
-    { label: 'Delete', icon: 'trash', danger: true, act: () => deleteProject(p) },
-  ], 'Project actions');
+    { label: tr('Delete'), icon: 'trash', danger: true, act: () => deleteProject(p) },
+  ], tr('Project actions'));
 }
 function maxDepthBelow(p) {
   let m = 0;

@@ -13,7 +13,7 @@ function chosenTheme() {
 }
 function syncTheme() {
   qsa('[data-theme-toggle]').forEach((b) => {
-    b.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme');
+    b.setAttribute('aria-label', isDark() ? tr('Switch to light theme') : tr('Switch to dark theme'));
     qs('use', b).setAttribute('href', isDark() ? '#i-sun' : '#i-moon');
   });
   document.dispatchEvent(new Event('themechange'));
@@ -39,14 +39,14 @@ const PRODUCT = ((qs('[data-product]') || {}).textContent || '').trim() || 'Drop
 // Routes: #library  #project/<path>  #unfiled  #a/<slug>  #connect  #settings[/<section>]
 // ---------------------------------------------------------------------------------------------
 const views = new Map([
-  ['answers', { label: 'Answers', icon: 'note', hint: 'Files with answers. New ones first.', has: a => a.feedbackCount > 0 }],
-  ['recent', { label: 'Recent', icon: 'history', hint: 'Last 50 files opened or previewed in this browser.', has: a => recent.includes(a.slug) }],
-  ['starred', { label: 'Starred', icon: 'star', hint: 'Files starred from the file menu in this browser.', has: a => stars.has(a.slug) }],
-  ['unfiled', { label: 'No project', icon: 'inbox', hint: 'Files without a project.', has: a => !a.project }],
-  ['expiring', { label: 'Ends soon', icon: 'hourglass', hint: 'Files and sent links that end soon.', has: endsSoon }],
-  ['disabled', { label: 'Turned off', icon: 'off', hint: 'Turn a file on to make its link work again.', has: a => a.disabled }],
+  ['answers', { label: tr('Answers'), icon: 'note', hint: tr('Files with answers. New ones first.'), has: a => a.feedbackCount > 0 }],
+  ['recent', { label: tr('Recent'), icon: 'history', hint: tr('Last 50 files opened or previewed in this browser.'), has: a => recent.includes(a.slug) }],
+  ['starred', { label: tr('Starred'), icon: 'star', hint: tr('Files starred from the file menu in this browser.'), has: a => stars.has(a.slug) }],
+  ['unfiled', { label: tr('No project'), icon: 'inbox', hint: tr('Files without a project.'), has: a => !a.project }],
+  ['expiring', { label: tr('Ends soon'), icon: 'hourglass', hint: tr('Files and sent links that end soon.'), has: endsSoon }],
+  ['disabled', { label: tr('Turned off'), icon: 'off', hint: tr('Turn a file on to make its link work again.'), has: a => a.disabled }],
   // Where "Make room" leads at the file limit. Not a view to browse to, so it is listed nowhere.
-  ['room', { label: 'Make room', icon: 'trash', hint: 'Move files to Trash to free places under the file limit.', has: () => true, quiet: true }],
+  ['room', { label: tr('Make room'), icon: 'trash', hint: tr('Move files to Trash to free places under the file limit.'), has: () => true, quiet: true }],
 ]);
 let recent = [], stars = new Set();
 function savedSlugs(name) {
@@ -75,7 +75,7 @@ function toggleStar(a) {
 }
 
 // "Answers" stands by Library, not among these: it is there only while something is unread.
-$('railViews').innerHTML = [...views, ['trash', { label: 'Trash', icon: 'trash' }]].filter(([key]) => key !== 'answers').map(([key, view]) =>
+$('railViews').innerHTML = [...views, ['trash', { label: tr('Trash'), icon: 'trash' }]].filter(([key]) => key !== 'answers').map(([key, view]) =>
   `<a href="#${key}" data-r="${key}" title="${view.label}"${key === 'unfiled' ? ' data-drop=""' : ''} hidden>${ic(view.icon)}<span>${view.label}</span></a>`).join('');
 
 // The sidebar shows only what holds something: a new owner sees Library, Connect, Help and
@@ -222,7 +222,7 @@ function route(initial) {
       const at = card.getBoundingClientRect();
       if (at.bottom < 0 || at.top > innerHeight) card.scrollIntoView({ block: 'center' });
     }
-    announce(r.name === 'project' ? 'Project ' + pathLabel(r.path) : views.get(r.name)?.label || 'Library');
+    announce(r.name === 'project' ? tr('Project ') + pathLabel(r.path) : views.get(r.name)?.label || tr('Library'));
   }
 }
 // Unsaved edits on a file's page: leaving asks first (a link, Back, or the rail). The address is
@@ -235,7 +235,7 @@ addEventListener('hashchange', async () => {
     const target = location.hash;
     history.replaceState(null, '', S.hash || '#library');
     const a = bySlug(S.route.slug);
-    const leave = await ask({ title: 'Leave without saving?', body: 'Your changes to “' + (a ? labelOf(a) : S.route.slug) + '” are not saved yet.', okText: 'Leave', cancelText: 'Keep editing', danger: true });
+    const leave = await ask({ title: tr('Leave without saving?'), body: tr('Your changes to “') + (a ? labelOf(a) : S.route.slug) + tr('” are not saved yet.'), okText: tr('Leave'), cancelText: tr('Keep editing'), danger: true });
     if (!leave) return;
     S.detailDirty = false;
     go(target);
@@ -262,12 +262,12 @@ function renderAll() {
   $('vFile').hidden = r.name !== 'file';
   $('vConnect').hidden = r.name !== 'connect';
   $('vSettings').hidden = r.name !== 'settings';
-  let title = 'Library';
-  if (isDesk(r)) { renderLibrary(); title = r.name === 'project' ? leafOf(r.path) : views.get(r.name)?.label || 'Library'; }
-  else if (r.name === 'file') { renderDetail(r.slug); const a = bySlug(r.slug); title = a ? labelOf(a) : 'Not found'; }
-  else if (r.name === 'trash') title = 'Trash';
-  else if (r.name === 'connect') { renderConnect(); title = 'Connect'; }
-  else if (r.name === 'settings') { showSettings(r.section); title = 'Settings'; }
+  let title = tr('Library');
+  if (isDesk(r)) { renderLibrary(); title = r.name === 'project' ? leafOf(r.path) : views.get(r.name)?.label || tr('Library'); }
+  else if (r.name === 'file') { renderDetail(r.slug); const a = bySlug(r.slug); title = a ? labelOf(a) : tr('Not found'); }
+  else if (r.name === 'trash') title = tr('Trash');
+  else if (r.name === 'connect') { renderConnect(); title = tr('Connect'); }
+  else if (r.name === 'settings') { showSettings(r.section); title = tr('Settings'); }
   document.title = title + ' ·\u00a0' + PRODUCT;
   syncAnswers();
   syncBulk();
@@ -284,7 +284,7 @@ let collapsed = store.get('dk-rail-collapsed') === 'true';
 function syncRail() {
   document.documentElement.classList.toggle('compact', !desktop.matches || collapsed);
   railToggle.setAttribute('aria-expanded', String(!collapsed));
-  const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  const label = collapsed ? tr('Expand sidebar') : tr('Collapse sidebar');
   railToggle.title = withKeys(label, 'B');
   railToggle.setAttribute('aria-label', label);
 }
@@ -305,15 +305,15 @@ function treeBranch(parent) {
     const kids = childrenOf(p);
     const open = S.expanded.has(p);
     return `<li><div class="trow">
-        <button class="ttog${kids.length ? '' : ' leaf'}" type="button" data-tog="${esc(p)}" aria-expanded="${open}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(leafOf(p))}"${kids.length ? '' : ' tabindex="-1" aria-hidden="true"'}>${ic('chev')}</button>
-        <a href="${esc(projHash(p))}" data-drop="${esc(p)}" data-dragproj="${esc(p)}" draggable="true"${cur === p ? ' aria-current="page"' : ''}>${ic(folderIcon(p), 'i fi')}<span class="nm">${esc(leafOf(p))}${isShared(p) ? '<span class="sr">, shared</span>' : ''}</span><b class="n" aria-label="${plural(info.descendants, 'file')}">${info.descendants}</b></a>
+        <button class="ttog${kids.length ? '' : ' leaf'}" type="button" data-tog="${esc(p)}" aria-expanded="${open}" aria-label="${open ? tr('Collapse') : tr('Expand')} ${esc(leafOf(p))}"${kids.length ? '' : ' tabindex="-1" aria-hidden="true"'}>${ic('chev')}</button>
+        <a href="${esc(projHash(p))}" data-drop="${esc(p)}" data-dragproj="${esc(p)}" draggable="true"${cur === p ? ' aria-current="page"' : ''}>${ic(folderIcon(p), 'i fi')}<span class="nm">${esc(leafOf(p))}${isShared(p) ? `<span class="sr">${esc(tr(", shared"))}</span>` : ''}</span><b class="n" aria-label="${plural(info.descendants, 'file')}">${info.descendants}</b></a>
       </div>${kids.length && open ? `<ul>${treeBranch(p)}</ul>` : ''}</li>`;
   }).join('');
 }
 function renderTree() {
   let html = treeBranch('');
   if (!S.loaded) html = S.loadError ? '' : '<li aria-hidden="true"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></li>';
-  else if (!S.projects.size) html = `<li class="tree-empty">No projects yet.</li>`;
+  else if (!S.projects.size) html = `<li class="tree-empty">${esc(tr("No projects yet."))}</li>`;
   const focused = $('tree').contains(document.activeElement) && document.activeElement.hash;
   $('tree').innerHTML = html;
   if (focused) qsa('a', $('tree')).find(a => a.hash === focused)?.focus({ preventScroll: true });
@@ -333,7 +333,7 @@ $('tree').addEventListener('click', (e) => {
   }
   saveExpanded();
   t.setAttribute('aria-expanded', String(open));
-  t.setAttribute('aria-label', (open ? 'Collapse ' : 'Expand ') + leafOf(p));
+  t.setAttribute('aria-label', (open ? tr('Collapse ') : tr('Expand ')) + leafOf(p));
   t.focus();
 });
 
@@ -341,24 +341,24 @@ $('tree').addEventListener('click', (e) => {
 // adding: opened from the "+" beside the tabs.
 function openProjectsSheet(adding) {
   const box = document.createElement('div');
-  const rows = [['#library', 'All files', S.items.length]];
-  if (unreadTotal()) rows.unshift(['#answers', 'Answers', unreadTotal(), 'note']);
+  const rows = [['#library', tr('All files'), S.items.length]];
+  if (unreadTotal()) rows.unshift(['#answers', tr('Answers'), unreadTotal(), 'note']);
   for (const [p, info] of S.projects) rows.push([projHash(p), pathLabel(p), info.descendants, folderIcon(p)]);
   // The views the sidebar shows: the ones that hold something, and the one on screen.
   for (const [key, view] of views) {
     const n = S.items.filter(view.has).length;
     if (!view.quiet && key !== 'answers' && (S.route.name === key || (n && (key !== 'unfiled' || S.projects.size)))) rows.push(['#' + key, view.label, n, view.icon]);
   }
-  if (S.trashCount > 0 || S.route.name === 'trash') rows.push(['#trash', 'Trash', '', 'trash']);
-  box.innerHTML = `<label class="field"><input type="search" aria-label="Search projects" placeholder="Search projects" autocomplete="off"></label>
+  if (S.trashCount > 0 || S.route.name === 'trash') rows.push(['#trash', tr('Trash'), '', 'trash']);
+  box.innerHTML = `<label class="field"><input type="search" aria-label="${esc(tr("Search projects"))}" placeholder="${esc(tr("Search projects"))}" autocomplete="off"></label>
       <ul class="plist flat"></ul>
-      <button class="btn" type="button" data-newproj="" data-close>${ic('folder-plus')}New project</button>`;
+      <button class="btn" type="button" data-newproj="" data-close>${ic('folder-plus')}${esc(tr("New project"))}</button>`;
   const input = qs('input', box), list = qs('ul', box);
   function filter() {
     const query = input.value.trim().toLowerCase().replace(/\s*\/\s*/g, '/');
     list.innerHTML = rows.filter(([, name]) => name.toLowerCase().replaceAll(' / ', '/').includes(query))
-      .map(([href, name, n, icon = 'files']) => `<li><a class="mi" title="${esc(name)}" href="${esc(href)}"${href === locKey(S.route) ? ' aria-current="page"' : ''} data-close>${ic(icon)}<span class="nm">${esc(name)}</span>${icon === 'folder-shared' ? '<span class="badge">Shared</span>' : ''}<span class="n">${n}</span></a></li>`).join('')
-      || '<li role="status">No matches</li>';
+      .map(([href, name, n, icon = 'files']) => `<li><a class="mi" title="${esc(name)}" href="${esc(href)}"${href === locKey(S.route) ? ' aria-current="page"' : ''} data-close>${ic(icon)}<span class="nm">${esc(name)}</span>${icon === 'folder-shared' ? `<span class="badge">${esc(tr("Shared"))}</span>` : ''}<span class="n">${n}</span></a></li>`).join('')
+      || `<li role="status">${esc(tr("No matches"))}</li>`;
     list.scrollTop = 0;
   }
   filter();
@@ -379,7 +379,7 @@ function openProjectsSheet(adding) {
     e.preventDefault();
     qs('a', list)?.click();
   });
-  ask({ title: 'Projects', node: box, focus: input, noOk: true, cancelText: 'Close' });
+  ask({ title: tr('Projects'), node: box, focus: input, noOk: true, cancelText: tr('Close') });
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-projects]'); if (b) openProjectsSheet(b.id === 'tabProjects'); });
 // Right-click on a project in the sidebar opens the same menu as its card.
@@ -426,13 +426,13 @@ function awaitConnect() {
   const note = $('conLoad');
   if (!note) return;
   note.replaceChildren();
-  const slow = setTimeout(() => { note.textContent = 'Loading…'; }, 150);
+  const slow = setTimeout(() => { note.textContent = tr('Loading…'); }, 150);
   loadConnect().then(() => {
     clearTimeout(slow);
     if (S.route.name === 'connect') renderAll();
   }, () => {
     clearTimeout(slow);
-    note.replaceChildren(failPanel('Connect did not load. Check your connection.', awaitConnect));
+    note.replaceChildren(failPanel(tr('Connect did not load. Check your connection.'), awaitConnect));
   });
 }
 // A pointer or focus on the way there is reason enough to fetch it.
@@ -457,7 +457,7 @@ function loadPalette() {
 function backToCommands() {
   $('commandKey').hidden = true;
   $('commandSearch').hidden = false;
-  $('dCommands').setAttribute('aria-label', 'Search or run');
+  $('dCommands').setAttribute('aria-label', tr('Search or run'));
   $('commandQuery').focus();
 }
 async function commands() {
@@ -468,11 +468,11 @@ async function commands() {
   openDlg(dialog);
   input.focus();
   wait.hidden = true;
-  const slow = setTimeout(() => { wait.textContent = 'Loading…'; wait.hidden = false; }, 150);
+  const slow = setTimeout(() => { wait.textContent = tr('Loading…'); wait.hidden = false; }, 150);
   try {
     await loadPalette();
   } catch {
-    wait.innerHTML = '<span>Search could not load. Check your connection.</span> <button class="btn sm" type="button">Try again</button>';
+    wait.innerHTML = `<span>${esc(tr("Search could not load. Check your connection."))}</span> <button class="btn sm" type="button">${esc(tr("Try again"))}</button>`;
     wait.hidden = false;
     qs('button', wait).onclick = () => { input.focus(); commands(); };
     return;
@@ -529,7 +529,7 @@ async function stillConnected() {
   const r = await api('GET', '/api/keys');
   const names = r.ok && Array.isArray(r.data) ? r.data.filter((k) => k.connectedFrom && !k.disabled && !(k.expiresAt && Date.parse(k.expiresAt) <= Date.now())).map((k) => k.connectedFrom) : [];
   if (!names.length) return '';
-  const said = names.length > 3 ? names.length + ' computers' : names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  const said = names.length > 3 ? names.length + ' computers' : names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + tr(' and ') + names[names.length - 1];
   return ' ' + said.replace(/^./, (c) => c.toUpperCase()) + (names.length === 1 ? ' stays' : ' stay') + ' connected. Remove a computer on Connect.';
 }
 // Signing out starts the page again from nothing, at the bare address: the lists, the file that was
@@ -545,35 +545,35 @@ function leave(note) {
   location.replace(location.pathname);
 }
 async function signOut() {
-  const ok = await confirmDlg('Sign out everywhere?', 'This signs out every browser you are signed in on, this one too. Your links keep working.' + await stillConnected(), 'Sign out');
+  const ok = await confirmDlg(tr('Sign out everywhere?'), tr('This signs out every browser you are signed in on, this one too. Your links keep working.') + await stillConnected(), tr('Sign out'));
   if (!ok) return;
   // A delete still waiting on its Undo goes now: afterwards there is nobody to send it.
   await flushDeletes(() => true);
   // No answer means nothing was revoked; a failed answer still cleared this browser's cookie.
   const r = await api('POST', '/api/auth/logout');
   if (r.status === 0) return toast(NO_CONNECTION, { error: true });
-  leave(r.ok ? '' : 'Signed out here, but the other devices could not be signed out. Sign in and try again.');
+  leave(r.ok ? '' : tr('Signed out here, but the other devices could not be signed out. Sign in and try again.'));
 }
 $('logout').addEventListener('click', signOut);
 async function signOutHere(button) {
-  const done = busy(button, 'Signing out…');
+  const done = busy(button, tr('Signing out…'));
   await flushDeletes(() => true);
   const r = await api('POST', '/api/auth/logout', { here: true });
   done();
-  if (!r.ok) return toast(r.status === 0 ? NO_CONNECTION : 'Sign out failed. Try again.', { error: true });
+  if (!r.ok) return toast(r.status === 0 ? NO_CONNECTION : tr('Sign out failed. Try again.'), { error: true });
   leave('');
 }
 function accountMenu(anchor) {
   const cfg = S.cfg || {};
   openMenu(anchor, [
     { head: S.user + ' ·\u00a0' + hostOf() },
-    { label: isDark() ? 'Light theme' : 'Dark theme', icon: isDark() ? 'sun' : 'moon', act: toggleTheme },
-    { label: 'Help and feedback', icon: 'help', act: () => { anchor.focus(); helpAction()(); } },
-    { label: 'Settings', icon: 'sliders', act: () => { location.hash = '#settings'; } },
-    ...(cfg.hosted && cfg.accountUrl ? [{ label: 'Your account', icon: 'open', act: () => window.open(cfg.accountUrl, '_blank', 'noopener') }] : []),
+    { label: isDark() ? tr('Light theme') : tr('Dark theme'), icon: isDark() ? 'sun' : 'moon', act: toggleTheme },
+    { label: tr('Help and feedback'), icon: 'help', act: () => { anchor.focus(); helpAction()(); } },
+    { label: tr('Settings'), icon: 'sliders', act: () => { location.hash = '#settings'; } },
+    ...(cfg.hosted && cfg.accountUrl ? [{ label: tr('Your account'), icon: 'open', act: () => window.open(cfg.accountUrl, '_blank', 'noopener') }] : []),
     { sep: true },
-    { label: 'Sign out here', icon: 'logout', act: () => signOutHere() },
-  ], 'Account');
+    { label: tr('Sign out here'), icon: 'logout', act: () => signOutHere() },
+  ], tr('Account'));
 }
 $('whoBtn').addEventListener('click', () => accountMenu($('whoBtn')));
 $('whoBtn2').addEventListener('click', () => accountMenu($('whoBtn2')));

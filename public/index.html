@@ -465,6 +465,13 @@ html[data-theme=dark] #broken button { background: #6450F7; }
               <h2 class="set-name">You</h2>
               <div class="panel set-who"><span class="av" id="youAv" aria-hidden="true"></span><div><b id="youName"></b><small id="youHost"></small></div></div>
               <div class="panel">
+                <div class="set-row">
+                  <label for="profileLanguage"><b>Language</b><p class="hint">Saved to your profile on all devices.</p></label>
+                  <select id="profileLanguage" class="btn"><!--languages--></select>
+                </div>
+                <p class="err" id="languageError" role="alert"></p>
+              </div>
+              <div class="panel">
                 <h3 class="set-h">Theme</h3>
                 <p class="hint">For this dashboard in this browser.</p>
                 <div class="seg set-seg" role="radiogroup" aria-label="Theme">
@@ -830,6 +837,7 @@ html[data-theme=dark] #broken button { background: #6450F7; }
   </form>
 </div></dialog>
 
+<script defer src="/dashboard/locales.js"></script>
 <script defer src="/dashboard/base.js"></script>
 <script defer src="/dashboard/answers.js"></script>
 <script defer src="/dashboard/search.js"></script>

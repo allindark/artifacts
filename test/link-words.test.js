@@ -1,5 +1,6 @@
 // What is said about a link must be true of that link. The functions are read out of the page's own scripts.
 import test from 'node:test';
+import { dashboardFunction } from './helpers/dashboard.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { KILN_CSS, KILN_SVG } from '../lib/page-style.js';
@@ -15,7 +16,7 @@ const DAY = 864e5;
 test('each link says its own end', () => {
   const day = (d) => Date.UTC(2027, 0, d, 12);
   const linkDay = (at) => 'the ' + new Date(at).getUTCDate() + 'th';
-  const words = new Function('keyExpiry', 'linkEnd', 'linkDay', 'canAsk', [
+  const words = dashboardFunction('keyExpiry', 'linkEnd', 'linkDay', 'canAsk', [
     cut(file, /const LIVE_SAYS = .*\n/), fn(file, 'liveEnd'), fn(file, 'liveSays'), cut(file, /const reviewSays = .*\n/), fn(start, 'whoLine'),
     'return { liveSays, reviewSays, whoLine };',
   ].join(''))((url) => (url ? day(25) : null), () => day(30), linkDay, () => true);
@@ -28,13 +29,13 @@ test('each link says its own end', () => {
 });
 
 test('a date far ahead has its year, a near one does not', () => {
-  const linkDay = new Function('DAY', `${cut(base, /const longDate = [^]*?const linkDay = .*\n/)}; return linkDay;`)(DAY);
+  const linkDay = dashboardFunction('DAY', `${cut(base, /const longDate = [^]*?const linkDay = .*\n/)}; return linkDay;`)(DAY);
   assert.doesNotMatch(linkDay(Date.now() + 299 * DAY), /\d{4}/);
   assert.match(linkDay(Date.now() + 301 * DAY), /\d{4}/);
 });
 
 test('several files say once what they share, and a row only what differs', () => {
-  const severalSays = new Function(`${fn(file, 'severalSays')}; return severalSays;`)();
+  const severalSays = dashboardFunction(`${fn(file, 'severalSays')}; return severalSays;`)();
   const row = { who: 'W', two: true, live: '25th', review: '2nd' };
   const alike = severalSays([row, row]);
   assert.deepEqual(alike.each, ['', '']);
@@ -46,13 +47,13 @@ test('several files say once what they share, and a row only what differs', () =
 });
 
 test('a link that ends early in the reader’s day says the hour', () => {
-  const answerBy = new Function(`${cut(notice, /const answerBy = [^]*?\n  \};\n/)}; return answerBy;`)();
+  const answerBy = dashboardFunction(`${cut(notice, /const answerBy = [^]*?\n  \};\n/)}; return answerBy;`)();
   assert.match(answerBy(new Date(2027, 0, 2, 8, 53)), /8:53/);
   assert.doesNotMatch(answerBy(new Date(2027, 0, 2, 23, 59)), /:/);
 });
 
 test('the owner hears of the email only where one is sent', () => {
-  const says = (cfg) => new Function('S', `${cut(file, /const hearsSays = .*\n/)}; return hearsSays();`)({ cfg });
+  const says = (cfg) => dashboardFunction('S', `${cut(file, /const hearsSays = .*\n/)}; return hearsSays();`)({ cfg });
   assert.match(says({ hosted: true, events: true }), /email/i);
   assert.doesNotMatch(says({ hosted: true }), /email/i);
   assert.equal(says({ events: true }), '');
@@ -64,7 +65,7 @@ test('the answers name their file, safely, and mention a signature once', () => 
     current: () => ({ title: '<menu>' }), titleOf: (a) => a.title, esc: (s) => String(s).replace(/</g, '&lt;'), linkShut: () => false,
     currentRevision: () => '', fmtFull: () => 'then', timeHtml: () => '', ic: () => '', roundOf: () => '', DECISIONS: { 'looks-good': 'Looks good' },
   };
-  const html = new Function(...Object.keys(stubs), `${fn(file, 'notesHtml')}; return notesHtml();`)(...Object.values(stubs));
+  const html = dashboardFunction(...Object.keys(stubs), `${fn(file, 'notesHtml')}; return notesHtml();`)(...Object.values(stubs));
   assert.match(html, /Answers<\/h2>\s*<p[^>]*>&lt;menu>/);
   assert.equal(html.match(/signature/g).length, 1);
 });
@@ -73,7 +74,7 @@ test('only a yes puts the tick on the sheet that goes into the fire', () => {
   const line = cut(answer, /sent\.classList\.toggle\('yes'.*\n/);
   const ticked = (decision) => {
     let on;
-    new Function('sent', 'mine', line)({ classList: { toggle: (name, value) => { on = value; } } }, { decision });
+    dashboardFunction('sent', 'mine', line)({ classList: { toggle: (name, value) => { on = value; } } }, { decision });
     return on;
   };
   assert.deepEqual([ticked('looks-good'), ticked('needs-changes')], [true, false]);
@@ -82,7 +83,7 @@ test('only a yes puts the tick on the sheet that goes into the fire', () => {
 });
 
 test('a link that takes answers and a copy that does not are named apart', () => {
-  const noun = new Function(`${fn(changes, 'copiesNoun')}; return copiesNoun;`)();
+  const noun = dashboardFunction(`${fn(changes, 'copiesNoun')}; return copiesNoun;`)();
   const review = { feedback: true }, copy = { feedback: false };
   assert.equal(noun([review]), 'review link');
   assert.equal(noun([copy, copy]), 'saved copies');
@@ -90,7 +91,7 @@ test('a link that takes answers and a copy that does not are named apart', () =>
 });
 
 test('a refused picture says what to do, another refused file says what works', () => {
-  const refusal = new Function('TYPE_BY_EXT', 'offers', 'extOf', 'formatsText', `${fn(publish, 'pictureRefusal')}; ${fn(start, 'refusal')}; return refusal;`)(
+  const refusal = dashboardFunction('TYPE_BY_EXT', 'offers', 'extOf', 'formatsText', `${fn(publish, 'pictureRefusal')}; ${fn(start, 'refusal')}; return refusal;`)(
     {}, (type) => type === 'pdf', (name) => name.split('.').pop(), () => 'PDF');
   assert.match(refusal({ name: 'menu.svg' }), /Save it as a PDF/);
   assert.doesNotMatch(refusal({ name: 'menu.docx' }), /picture/);
@@ -98,7 +99,7 @@ test('a refused picture says what to do, another refused file says what works', 
 
 test('the words asked for follow the choice, and go back when it is taken off', () => {
   const noteLabel = {};
-  const choose = new Function('choices', 'noteLabel', `${cut(answer, /const ASKS = [^]*?\n  \};\n/)}; return choose;`)([], noteLabel);
+  const choose = dashboardFunction('choices', 'noteLabel', `${cut(answer, /const ASKS = [^]*?\n  \};\n/)}; return choose;`)([], noteLabel);
   const asked = ['looks-good', 'needs-changes', ''].map((value) => (choose(value), noteLabel.textContent));
   assert.equal(new Set(asked).size, 3);
 });

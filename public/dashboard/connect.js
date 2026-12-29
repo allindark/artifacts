@@ -9,7 +9,7 @@
 // ---------------------------------------------------------------------------------------------
 // The name the tool will list this server under: the product name where it can be one.
 // A hosted owner has no password here: they sign in somewhere else.
-const keySays = () => (S.cfg && S.cfg.hosted ? 'A key lets one tool publish here. You can turn it off any time.' : 'A key lets one tool publish here without your password.');
+const keySays = () => (S.cfg && S.cfg.hosted ? tr('A key lets one tool publish here. You can turn it off any time.') : tr('A key lets one tool publish here without your password.'));
 const mcpName = () => {
   const name = PRODUCT.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
   return /^[a-z]/.test(name) ? name : 'dropkiln';
@@ -21,159 +21,159 @@ const json = (v) => JSON.stringify(v, null, 2);
 const TOOLS = {
   // https://code.claude.com/docs/en/mcp
   'claude-code': {
-    name: 'Claude Code', from: 'Claude Code', then: 'Start a new Claude Code session, then ask', head: 'Paste this in your terminal',
+    name: 'Claude Code', from: 'Claude Code', then: tr('Start a new Claude Code session, then ask'), head: tr('Paste this in your terminal'),
     parts: (c) => [
-      { kind: 'code', label: 'Terminal', copy: 'Copy command', main: true,
+      { kind: 'code', label: tr('Terminal'), copy: tr('Copy command'), main: true,
         text: `claude mcp add --transport http --scope user ${c.server} ${c.mcp} --header "Authorization: Bearer ${c.key}"` },
-      c.again && { kind: 'more', label: 'Added it before?', parts: [
-        { kind: 'code', label: 'Run this first, then the command above', copy: 'Copy', quiet: true,
+      c.again && { kind: 'more', label: tr('Added it before?'), parts: [
+        { kind: 'code', label: tr('Run this first, then the command above'), copy: tr('Copy'), quiet: true,
           text: `claude mcp remove ${c.server} --scope user` },
       ] },
     ],
     help: (c) => [
-      ['It says the server already exists', `Run <code>claude mcp remove ${esc(c.server)} --scope user</code>, then paste the command again.`],
-      ['<code>claude mcp list</code> says failed to connect, with 401', 'The key was removed, turned off or has ended. Make a new key, remove the server, then paste again.'],
-      ['It published, but gave you no link', 'Open the file from your library here and copy its link.'],
+      [tr('It says the server already exists'), `${esc(tr("Run"))} <code>claude mcp remove ${esc(c.server)} --scope user</code>${esc(tr(", then paste the command again."))}`],
+      [`<code>claude mcp list</code> ${esc(tr("says failed to connect, with 401"))}`, tr('The key was removed, turned off or has ended. Make a new key, remove the server, then paste again.')],
+      [tr('It published, but gave you no link'), tr('Open the file from your library here and copy its link.')],
     ],
   },
   // https://learn.chatgpt.com/docs/extend/mcp
   codex: {
-    name: 'Codex', from: 'Codex', then: 'Start Codex again, then ask', head: 'Paste this in your terminal',
+    name: 'Codex', from: 'Codex', then: tr('Start Codex again, then ask'), head: tr('Paste this in your terminal'),
     // `codex mcp add` cannot take a header, but it replaces the whole entry, so running this twice is safe.
     parts: (c) => [
-      { kind: 'code', label: 'Terminal', copy: 'Copy command', main: true,
+      { kind: 'code', label: tr('Terminal'), copy: tr('Copy command'), main: true,
         text: `codex mcp add ${c.server} --url ${c.mcp} && printf '\\n[mcp_servers.${c.server}.http_headers]\\nAuthorization = "Bearer ${c.key}"\\n' >> ~/.codex/config.toml` },
-      { kind: 'more', label: 'On Windows, or to edit the file yourself', parts: [
-        { kind: 'code', label: 'Add to .codex/config.toml', copy: 'Copy lines',
+      { kind: 'more', label: tr('On Windows, or to edit the file yourself'), parts: [
+        { kind: 'code', label: tr('Add to .codex/config.toml'), copy: tr('Copy lines'),
           text: `[mcp_servers.${c.server}]\nurl = "${c.mcp}"\nhttp_headers = { Authorization = "Bearer ${c.key}" }` },
       ] },
     ],
     help: () => [
-      ['It says the approval failed or was cancelled', 'Codex asks before it publishes. Use the normal Codex window and allow it. <code>codex exec</code> cannot ask.'],
-      ['At start it says the server is unavailable', 'The key was removed, turned off or has ended. Make a new key and paste the command again.'],
-      ['Codex stops with “duplicate key”', 'The server is in <code>~/.codex/config.toml</code> twice. Delete one of the two blocks.'],
+      [tr('It says the approval failed or was cancelled'), `${esc(tr("Codex asks before it publishes. Use the normal Codex window and allow it."))} <code>codex exec</code> ${esc(tr("cannot ask."))}`],
+      [tr('At start it says the server is unavailable'), tr('The key was removed, turned off or has ended. Make a new key and paste the command again.')],
+      [tr('Codex stops with “duplicate key”'), `${esc(tr("The server is in"))} <code>~/.codex/config.toml</code> ${esc(tr("twice. Delete one of the two blocks."))}`],
     ],
   },
   // https://opencode.ai/docs/mcp-servers/
   opencode: {
-    name: 'OpenCode', from: 'OpenCode', then: 'Start a new OpenCode session, then ask', head: 'Save this file for OpenCode',
+    name: 'OpenCode', from: 'OpenCode', then: tr('Start a new OpenCode session, then ask'), head: tr('Save this file for OpenCode'),
     parts: (c) => [
-      { kind: 'code', label: '~/.config/opencode/opencode.json', copy: 'Copy file', main: true,
+      { kind: 'code', label: '~/.config/opencode/opencode.json', copy: tr('Copy file'), main: true,
         text: json({ $schema: 'https://opencode.ai/config.json', mcp: { [c.server]: { type: 'remote', url: c.mcp, oauth: false, headers: { Authorization: `Bearer ${c.key}` } } } }) },
       { kind: 'note', text: `If you already have settings there, add only the “${c.server}” part inside “mcp”.` },
     ],
     help: () => [
-      ['<code>opencode mcp list</code> does not show it', 'Check the folder and the name of the file, and that it is complete.'],
-      ['It asks you to sign in', 'Keep the line <code>"oauth": false</code>, then start OpenCode again.'],
-      ['It is refused with 401', 'The key was removed, turned off or has ended. Make a new key and save the file again.'],
+      [`<code>opencode mcp list</code> ${esc(tr("does not show it"))}`, tr('Check the folder and the name of the file, and that it is complete.')],
+      [tr('It asks you to sign in'), `${esc(tr("Keep the line"))} <code>"oauth": false</code>${esc(tr(", then start OpenCode again."))}`],
+      [tr('It is refused with 401'), tr('The key was removed, turned off or has ended. Make a new key and save the file again.')],
     ],
   },
   // https://github.com/pingdotgg/t3code/blob/main/docs/user/tools.md
   t3: {
-    name: 'T3 Code', from: 'T3 Code', then: 'Start a new thread, then ask', head: 'Add these in T3 Code',
+    name: 'T3 Code', from: 'T3 Code', then: tr('Start a new thread, then ask'), head: tr('Add these in T3 Code'),
     parts: (c) => [
-      { kind: 'note', text: 'Open Settings, then Tools, and add an HTTP MCP server. Mark the header as Secret.' },
+      { kind: 'note', text: tr('Open Settings, then Tools, and add an HTTP MCP server. Mark the header as Secret.') },
       { kind: 'values', rows: [
-        { label: 'Name', value: c.server },
+        { label: tr('Name'), value: c.server },
         { label: 'URL', value: c.mcp },
-        { label: 'Header name', value: 'Authorization' },
-        { label: 'Header value', value: `Bearer ${c.key}`, main: true },
+        { label: tr('Header name'), value: 'Authorization' },
+        { label: tr('Header value'), value: `Bearer ${c.key}`, main: true },
       ] },
     ],
     help: () => [
-      ['The agent does not see the tool', 'Restart the agent session, or start a new thread.'],
-      ['It is refused, or asks you to sign in', 'The header value starts with the word Bearer and a space. Paste it again in full.'],
-      ['It stopped working after a rename', 'T3 Code keeps the header under the server’s name. Enter it again.'],
+      [tr('The agent does not see the tool'), tr('Restart the agent session, or start a new thread.')],
+      [tr('It is refused, or asks you to sign in'), tr('The header value starts with the word Bearer and a space. Paste it again in full.')],
+      [tr('It stopped working after a rename'), 'T3 Code keeps the header under the server’s name. Enter it again.'],
     ],
   },
   // https://claude.com/docs/connectors/custom/remote-mcp (ChatGPT takes no key:
   // https://developers.openai.com/plugins/build/auth)
   claude: {
-    name: 'Claude.ai', from: 'Claude', then: 'Start a new chat, then ask', head: 'Add these in Claude', reach: 'https',
+    name: 'Claude.ai', from: 'Claude', then: tr('Start a new chat, then ask'), head: tr('Add these in Claude'), reach: 'https',
     parts: (c) => [
-      { kind: 'note', html: 'On <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">claude.ai, open Connectors</a> and add a custom connector. The desktop app uses the same list.' },
+      { kind: 'note', html: `${esc(tr("On"))} <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">${esc(tr("claude.ai, open Connectors"))}</a> ${esc(tr("and add a custom connector. The desktop app uses the same list."))}` },
       { kind: 'values', rows: [
-        { label: 'Name', value: c.server },
+        { label: tr('Name'), value: c.server },
         { label: 'URL', value: c.mcp },
       ] },
-      { kind: 'note', text: 'For sign-in choose “No sign-in”, then add this under “Request headers”.' },
+      { kind: 'note', text: tr('For sign-in choose “No sign-in”, then add this under “Request headers”.') },
       { kind: 'values', rows: [
-        { label: 'Header name', value: 'authorization' },
-        { label: 'Header value', value: `Bearer ${c.key}`, main: true },
+        { label: tr('Header name'), value: 'authorization' },
+        { label: tr('Header value'), value: `Bearer ${c.key}`, main: true },
       ] },
-      { kind: 'note', text: 'On a team plan, an owner adds the connector.' },
+      { kind: 'note', text: tr('On a team plan, an owner adds the connector.') },
     ],
     help: () => [
-      ['Claude cannot reach the server', 'It connects from the internet, not from your computer. The address has to be public and start with https.'],
-      ['It is refused with 401', 'The header value starts with the word Bearer and a space, then the key.'],
-      ['You need to change the key', 'A connector’s headers cannot be edited. Remove it and add it again.'],
+      [tr('Claude cannot reach the server'), tr('It connects from the internet, not from your computer. The address has to be public and start with https.')],
+      [tr('It is refused with 401'), tr('The header value starts with the word Bearer and a space, then the key.')],
+      [tr('You need to change the key'), tr('A connector’s headers cannot be edited. Remove it and add it again.')],
     ],
   },
   // https://cursor.com/docs/mcp
   cursor: {
-    name: 'Cursor', from: 'Cursor', then: 'Then ask your agent', head: 'Save this file for Cursor',
+    name: 'Cursor', from: 'Cursor', then: tr('Then ask your agent'), head: tr('Save this file for Cursor'),
     parts: (c) => [
-      { kind: 'code', label: '~/.cursor/mcp.json', copy: 'Copy file', main: true,
+      { kind: 'code', label: '~/.cursor/mcp.json', copy: tr('Copy file'), main: true,
         text: json({ mcpServers: { [c.server]: { url: c.mcp, headers: { Authorization: `Bearer ${c.key}` } } } }) },
       { kind: 'note', text: `If that file already has servers, add only the “${c.server}” part inside “mcpServers”.` },
     ],
     help: (c) => [
-      ['Nothing shows up', 'Open Customize and turn the server on. The Output panel has a list called MCP Logs.'],
-      ['The log shows 401', 'The key was removed, turned off or has ended. Make a new key and save the file again.'],
-      ['Your other servers are gone', `The new file replaced them. Put them back beside “${esc(c.server)}” inside “mcpServers”.`],
+      [tr('Nothing shows up'), tr('Open Customize and turn the server on. The Output panel has a list called MCP Logs.')],
+      [tr('The log shows 401'), tr('The key was removed, turned off or has ended. Make a new key and save the file again.')],
+      [tr('Your other servers are gone'), `The new file replaced them. Put them back beside “${esc(c.server)}” inside “mcpServers”.`],
     ],
   },
   // docs/cli.md
   terminal: {
-    name: 'Terminal', from: 'your terminal', head: 'Paste this in your terminal',
+    name: 'Terminal', from: tr('your terminal'), head: tr('Paste this in your terminal'),
     parts: (c) => [
-      { kind: 'code', label: 'macOS or Linux', copy: 'Copy command', main: true,
-        text: `printf '<h1>Hello</h1>\\n' > ${sampleFile} && ${CLI} publish ${sampleFile} --url ${c.base} --key ${c.key}` },
+      { kind: 'code', label: 'macOS or Linux', copy: tr('Copy command'), main: true,
+        text: `printf '<h1>${esc(tr("Hello"))}</h1>\\n' > ${sampleFile} && ${CLI} publish ${sampleFile} --url ${c.base} --key ${c.key}` },
       { kind: 'note', text: `This writes ${sampleFile} in the folder you are in, publishes it and prints its link. It needs Node 22 or newer and Git.` },
-      { kind: 'more', label: 'Install it for your own files', parts: [
-        { kind: 'code', label: 'Install and sign in', copy: 'Copy commands',
+      { kind: 'more', label: tr('Install it for your own files'), parts: [
+        { kind: 'code', label: tr('Install and sign in'), copy: tr('Copy commands'),
           text: `npm install -g github:anvilnine/artifacts\nexport ARTIFACTS_URL=${c.base}\nexport ARTIFACTS_API_KEY=${c.key}\nartifacts list` },
-        { kind: 'note', text: 'After this, publish any file with “artifacts publish” and its name.' },
+        { kind: 'note', text: tr('After this, publish any file with “artifacts publish” and its name.') },
       ] },
     ],
     help: () => [
-      ['It says 401 Unauthorized', 'The key was removed, turned off or has ended. Make a new key and paste the new command.'],
-      ['It says “fetch failed”', 'This computer cannot reach the address in the command. Open it in a browser there to check.'],
-      ['The command does not start', 'It needs Node 22 or newer and Git. Check with <code>node --version</code> and <code>git --version</code>.'],
+      [tr('It says 401 Unauthorized'), tr('The key was removed, turned off or has ended. Make a new key and paste the new command.')],
+      [tr('It says “fetch failed”'), tr('This computer cannot reach the address in the command. Open it in a browser there to check.')],
+      [tr('The command does not start'), `${esc(tr("It needs Node 22 or newer and Git. Check with"))} <code>node --version</code> ${esc(tr("and"))} <code>git --version</code>.`],
     ],
   },
   // docs/ci-preview.md and https://cli.github.com/manual/gh_secret_set
   ci: {
-    name: 'CI', from: 'CI', head: 'Add this to GitHub Actions', reach: 'public',
+    name: 'CI', from: 'CI', head: tr('Add this to GitHub Actions'), reach: 'public',
     parts: (c) => [
-      { kind: 'code', label: '1. Save the key as a secret, in your repository', copy: 'Copy command', main: true,
+      { kind: 'code', label: tr('1. Save the key as a secret, in your repository'), copy: tr('Copy command'), main: true,
         text: `gh secret set DROPKILN_KEY --body ${c.key}` },
-      { kind: 'code', label: '2. Save as .github/workflows/dropkiln.yml', copy: 'Copy file',
+      { kind: 'code', label: tr('2. Save as .github/workflows/dropkiln.yml'), copy: tr('Copy file'),
         text: `name: Publish\non: workflow_dispatch\njobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - run: ${CLI} publish README.md\n        env:\n          ARTIFACTS_URL: ${c.base}\n          ARTIFACTS_API_KEY: \${{ secrets.DROPKILN_KEY }}` },
-      { kind: 'note', text: 'Commit the file, then run it from the Actions tab. It publishes README.md. The link is printed in the job log, so anyone who can read the log can open it.' },
+      { kind: 'note', text: tr('Commit the file, then run it from the Actions tab. It publishes README.md. The link is printed in the job log, so anyone who can read the log can open it.') },
     ],
     help: () => [
-      ['It says “API key required”', 'The secret is missing. Its name must be DROPKILN_KEY.'],
-      ['It says 401 Unauthorized', 'The secret holds a key that was removed or has ended. Save the new key again.'],
-      ['It says “fetch failed”', 'The build machine cannot reach the address in the file. It has to be public.'],
+      [tr('It says “API key required”'), 'The secret is missing. Its name must be DROPKILN_KEY.'],
+      [tr('It says 401 Unauthorized'), tr('The secret holds a key that was removed or has ended. Save the new key again.')],
+      [tr('It says “fetch failed”'), tr('The build machine cannot reach the address in the file. It has to be public.')],
     ],
   },
   other: {
-    name: 'Other', from: 'your tool', then: 'Then ask your agent', head: 'Give your tool these',
+    name: 'Other', from: tr('your tool'), then: tr('Then ask your agent'), head: tr('Give your tool these'),
     parts: (c) => [
-      { kind: 'note', text: 'For any tool that speaks MCP over Streamable HTTP and can send a header.' },
+      { kind: 'note', text: tr('For any tool that speaks MCP over Streamable HTTP and can send a header.') },
       { kind: 'values', rows: [
         { label: 'URL', value: c.mcp },
-        { label: 'Header name', value: 'Authorization' },
-        { label: 'Header value', value: `Bearer ${c.key}`, main: true },
+        { label: tr('Header name'), value: 'Authorization' },
+        { label: tr('Header value'), value: `Bearer ${c.key}`, main: true },
       ] },
-      { kind: 'code', label: 'No MCP? One request publishes a page', copy: 'Copy command',
-        text: `curl -X POST ${c.base}/api/artifacts -H "Authorization: Bearer ${c.key}" -H "Content-Type: application/json" -d '{"type":"html","content":"<h1>Hello</h1>"}'` },
+      { kind: 'code', label: tr('No MCP? One request publishes a page'), copy: tr('Copy command'),
+        text: `curl -X POST ${c.base}/api/artifacts -H "Authorization: Bearer ${c.key}" -H "Content-Type: application/json" -d '{"type":"html","content":"<h1>${esc(tr("Hello"))}</h1>"}'` },
     ],
     help: () => [
-      ['It says 405', 'The tool is trying the older SSE transport. Choose Streamable HTTP.'],
-      ['It says 401', 'Send the header as Authorization, with the word Bearer and a space before the key.'],
-      ['It cannot delete a file', 'An “Add and change” key never deletes. Delete here, or make a key that may do everything.'],
+      [tr('It says 405'), tr('The tool is trying the older SSE transport. Choose Streamable HTTP.')],
+      [tr('It says 401'), tr('Send the header as Authorization, with the word Bearer and a space before the key.')],
+      [tr('It cannot delete a file'), tr('An “Add and change” key never deletes. Delete here, or make a key that may do everything.')],
     ],
   },
 };
@@ -198,12 +198,12 @@ const CON = {
   stepsOnPhone: false,
 };
 const curTool = () => TOOLS[CON.tool];
-const trySentence = () => 'Publish a page that says hello with ' + PRODUCT + '.';
+const trySentence = () => tr('Publish a page that says hello with ') + PRODUCT + '.';
 
 const SCOPE_WORDS = {
-  read: 'Can see your files, cannot change them',
-  publish: 'Can add and change files, cannot delete them',
-  full: 'Can do everything, deleting files included',
+  read: tr('Can see your files, cannot change them'),
+  publish: tr('Can add and change files, cannot delete them'),
+  full: tr('Can do everything, deleting files included'),
 };
 const keyWords = (k) => SCOPE_WORDS[['full', 'publish', 'read'].find((s) => (k.scopes || []).includes(s)) || 'read'];
 
@@ -214,7 +214,7 @@ function freeName(wanted) {
   while (taken.has(name.toLowerCase())) name = wanted + ' ' + n++;
   return name;
 }
-const keyNameFor = () => freeName(CON.tool === 'other' ? 'My tool' : curTool().name);
+const keyNameFor = () => freeName(CON.tool === 'other' ? tr('My tool') : curTool().name);
 
 // ---------------------------------------------------------------------------------------------
 // Can the tool reach this server at all? A connector or a build machine comes from the internet.
@@ -226,7 +226,7 @@ function unreachable(tool) {
   const h = url.hostname;
   const local = /^(localhost|.*\.localhost|.*\.local|0\.0\.0\.0|\[::1?\]|\[f[cd].*|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*)$/i.test(h) || !h.includes('.') && !h.startsWith('[');
   if (!local && (tool.reach === 'public' || (url.protocol === 'https:' && !url.port))) return '';
-  const who = CON.tool === 'ci' ? 'A build machine' : tool.from;
+  const who = CON.tool === 'ci' ? tr('A build machine') : tool.from;
   return `${who} cannot reach ${S.baseUrl}. It connects from the internet, so this needs a public ${tool.reach === 'https' ? 'https ' : ''}address.`
     + (S.cfg && S.cfg.hosted === false ? ' Set BASE_URL to that address.' : '');
 }
@@ -239,10 +239,10 @@ const ON_WINDOWS = /^win/i.test((navigator.userAgentData && navigator.userAgentD
 // What `npm i -g` and `artifacts connect` accept: https, or plain http for this computer only.
 function noCommandWhy() {
   if (!CONNECTS.has(CON.tool)) return '';
-  if (ON_WINDOWS) return 'On Windows, connect by hand with these steps.';
+  if (ON_WINDOWS) return tr('On Windows, connect by hand with these steps.');
   let url;
   try { url = new URL(S.baseUrl); } catch { return ''; }
-  if (url.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)) return 'The one command needs an https address. These steps work without it.';
+  if (url.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname)) return tr('The one command needs an https address. These steps work without it.');
   return '';
 }
 // A server that takes nothing new refuses to connect, and says why in the key steps.
@@ -262,8 +262,8 @@ function copyButton(label, text, { main, onCopy, aria } = {}) {
   b.addEventListener('click', () => {
     // copyText() says "Copied" in the button, at the same width.
     copyText(text).then((ok) => {
-      if (!ok) return copyByHand(text, label.replace(/^Copy ?/, '') || 'Text');
-      announce('Copied.');
+      if (!ok) return copyByHand(text, label.replace(/^Copy ?/, '') || tr('Text'));
+      announce(tr('Copied.'));
     });
     if (onCopy) onCopy();
   });
@@ -309,7 +309,7 @@ function drawPart(part, tool) {
       const dd = el('dd');
       dd.append(el('code', '', row.value));
       const act = el('dd', 'val-act');
-      act.append(copyButton('Copy', row.value, { main: row.main, onCopy: waits, aria: 'Copy ' + row.label.toLowerCase() }));
+      act.append(copyButton(tr('Copy'), row.value, { main: row.main, onCopy: waits, aria: tr('Copy ') + row.label.toLowerCase() }));
       line.append(el('dt', '', row.label), dd, act);
       list.append(line);
     }
@@ -338,30 +338,30 @@ function renderUse() {
   const box = $('conUse');
   box.replaceChildren();
   if (problem) return box.append(el('p', 'con-none', problem));
-  if (!made) return box.append(el('p', 'con-none', 'Make a key first. What to paste then appears here, with the key already in it.'));
+  if (!made) return box.append(el('p', 'con-none', tr('Make a key first. What to paste then appears here, with the key already in it.')));
   box.append(...tool.parts(c).filter(Boolean).map((p) => drawPart(p, tool)));
   if (tool.then) {
     const ask = el('div', 'con-try');
     const words = el('div');
     words.append(el('p', 'con-try-h', tool.then), el('p', 'con-try-s', trySentence()));
-    ask.append(words, copyButton('Copy', trySentence(), { aria: 'Copy the sentence' }));
+    ask.append(words, copyButton(tr('Copy'), trySentence(), { aria: tr('Copy the sentence') }));
     box.append(ask);
   }
 }
 
 // The command, what happens next and what it needs. Search shows the same (palette.js).
 function commandNodes(tool) {
-  const block = drawPart({ kind: 'code', label: 'Terminal, on macOS or Linux', copy: 'Copy command', main: true,
+  const block = drawPart({ kind: 'code', label: tr('Terminal, on macOS or Linux'), copy: tr('Copy command'), main: true,
     text: `npm i -g github:anvilnine/artifacts && artifacts connect ${new URL(S.baseUrl).origin}` }, tool);
   const next = el('ol', 'con-next');
   next.setAttribute('role', 'list'); // Safari drops the list without its bullets otherwise.
-  next.append(el('li', '', 'A short code appears, and your browser opens.'), el('li', '', 'Check the code matches, then press “Allow publishing”.'));
+  next.append(el('li', '', tr('A short code appears, and your browser opens.')), el('li', '', tr('Check the code matches, then press “Allow publishing”.')));
   const last = el('li');
-  const words = el('span', '', `Start a new ${tool.name} session and ask: `);
+  const words = el('span', '', tr('Start a new {tool} session and ask: ', { tool: tool.name }));
   words.append(el('b', '', trySentence()));
-  last.append(words, copyButton('Copy', trySentence(), { aria: 'Copy the sentence' }));
+  last.append(words, copyButton(tr('Copy'), trySentence(), { aria: tr('Copy the sentence') }));
   next.append(last);
-  return [block, next, el('p', 'con-note', 'Needs Node 22 or newer and Git. You never see or copy a key.')];
+  return [block, next, el('p', 'con-note', tr('Needs Node 22 or newer and Git. You never see or copy a key.'))];
 }
 function renderRun() {
   const tool = curTool();
@@ -371,11 +371,11 @@ function renderRun() {
   CON.runSig = sig;
   $('conRun').replaceChildren(...commandNodes(tool));
   $('runHelpList').innerHTML = [
-    ['npm says “permission denied”', 'It may not write its global folder. Install Node with a version manager, or connect by hand.'],
-    ['The terminal says the code ran out', 'A code works for five minutes. Run the command again.'],
-    ['It says the name “dropkiln” is taken', 'The tool already has another entry by that name. The terminal says how to free it.'],
-    ['The terminal is on another computer, over SSH', 'Open the address it prints in any browser, then type the code.'],
-    ['You want to undo it', `Run <code>artifacts disconnect ${esc(address)}</code> there.`],
+    ['npm says “permission denied”', tr('It may not write its global folder. Install Node with a version manager, or connect by hand.')],
+    [tr('The terminal says the code ran out'), tr('A code works for five minutes. Run the command again.')],
+    [tr('It says the name “dropkiln” is taken'), tr('The tool already has another entry by that name. The terminal says how to free it.')],
+    [tr('The terminal is on another computer, over SSH'), tr('Open the address it prints in any browser, then type the code.')],
+    [tr('You want to undo it'), `${esc(tr("Run"))} <code>artifacts disconnect ${esc(address)}</code> ${esc(tr("there."))}`],
   ].map(([what, fix]) => `<div><dt>${what}</dt><dd>${fix}</dd></div>`).join('');
 }
 
@@ -491,30 +491,30 @@ function renderWait() {
   const words = el('div', 'wait-words');
   row.append(w.phase === 'arrived' ? svgIcon('check') : el('span', 'wait-dot'), words);
   const say = (head, sub) => { words.append(el('p', 'wait-h', head)); if (sub) words.append(el('p', 'wait-s', sub)); };
-  const sub = (usual) => (w.failed ? 'Cannot check right now. Trying again.' : blocked ? 'No page can arrive until uploads work again.' : usual);
+  const sub = (usual) => (w.failed ? tr('Cannot check right now. Trying again.') : blocked ? tr('No page can arrive until uploads work again.') : usual);
   if (broken) {
-    say('The page arrived, but it cannot be shown yet', broken.problem);
-    words.append(el('p', 'wait-s', 'This line changes when a fixed version arrives.'));
-    const link = el('a', 'btn', 'See its page');
+    say(tr('The page arrived, but it cannot be shown yet'), broken.problem);
+    words.append(el('p', 'wait-s', tr('This line changes when a fixed version arrives.')));
+    const link = el('a', 'btn', tr('See its page'));
     link.href = '#a/' + encodeURIComponent(broken.slug);
     const acts = el('div', 'con-acts');
     acts.append(link);
     words.append(acts);
-  } else if (w.phase === 'waiting') say('Waiting for the first page from ' + tool.from, sub('This line changes by itself. Keep this page open.'));
-  else if (w.phase === 'connected') say(w.cmd ? '“' + w.computer + '” is connected' : tool.from.replace(/^./, (ch) => ch.toUpperCase()) + ' is connected', sub(w.cmd ? 'Waiting for its first page. Ask ' + tool.from + ' for one.' : 'Waiting for its first page.'));
+  } else if (w.phase === 'waiting') say(tr('Waiting for the first page from ') + tool.from, sub(tr('This line changes by itself. Keep this page open.')));
+  else if (w.phase === 'connected') say(w.cmd ? '“' + w.computer + tr('” is connected') : tool.from.replace(/^./, (ch) => ch.toUpperCase()) + tr(' is connected'), sub(w.cmd ? tr('Waiting for its first page. Ask ') + tool.from + tr(' for one.') : tr('Waiting for its first page.')));
   else if (w.phase === 'stopped') {
-    say('Stopped checking after 10 minutes', w.cmd ? 'Nothing is lost. Check again when you have run it.' : 'Your key still works.');
-    const b = el('button', 'btn sm', 'Check again');
+    say(tr('Stopped checking after 10 minutes'), w.cmd ? tr('Nothing is lost. Check again when you have run it.') : tr('Your key still works.'));
+    const b = el('button', 'btn sm', tr('Check again'));
     b.type = 'button';
     b.addEventListener('click', () => { Object.assign(w, { phase: 'waiting', until: Date.now() + WAIT_FOR, last: 0 }); renderWait(); nextCheck(w); });
     row.append(b);
   } else {
     const a = w.file;
-    say('It works', '“' + labelOf(a) + '” arrived just now.');
-    const b = el('button', 'btn btn-blue', 'Open');
+    say(tr('It works'), '“' + labelOf(a) + tr('” arrived just now.'));
+    const b = el('button', 'btn btn-blue', tr('Open'));
     b.type = 'button';
     b.addEventListener('click', () => openFile(a));
-    const link = el('a', 'btn btn-ghost', 'See its page');
+    const link = el('a', 'btn btn-ghost', tr('See its page'));
     link.href = '#a/' + encodeURIComponent(a.slug);
     const acts = el('div', 'con-acts');
     acts.append(b, link);
@@ -541,8 +541,8 @@ function bindKeyForm(form, { suggest, toolId, onMade }) {
     qs(`[data-err=${which}]`, form).textContent = text;
     if (field) field.setAttribute('aria-invalid', text ? 'true' : 'false');
   };
-  const nameProblem = () => (name.value.trim() ? '' : 'Give the key a name, such as the tool that will use it.');
-  const dayProblem = () => (day.validity.badInput ? 'That is not a whole date.' : day.value && day.value < isoDay(0) ? 'That date has passed. Pick a later one.' : '');
+  const nameProblem = () => (name.value.trim() ? '' : tr('Give the key a name, such as the tool that will use it.'));
+  const dayProblem = () => (day.validity.badInput ? tr('That is not a whole date.') : day.value && day.value < isoDay(0) ? tr('That date has passed. Pick a later one.') : '');
   const syncScope = () => { qs('[data-scope]', form).textContent = SCOPE_WORDS[scope()] + '.'; };
   const reset = () => {
     form.reset();
@@ -575,7 +575,7 @@ function bindKeyForm(form, { suggest, toolId, onMade }) {
     const forTool = toolId();
     const visit = CON.visit;
     const r = await api('POST', '/api/keys', { name: name.value.trim(), scopes: [scope()], expiresAt: day.value ? endOfDay(day.value) : undefined });
-    if (!r.ok || !r.data.key) return errorOf('form', null, r.status === 0 ? NO_CONNECTION : 'Could not make the key. ' + sentence(errText(r, 'The server did not answer')) + ' Try again.');
+    if (!r.ok || !r.data.key) return errorOf('form', null, r.status === 0 ? NO_CONNECTION : tr('Could not make the key. ') + sentence(errText(r, tr('The server did not answer'))) + tr(' Try again.'));
     onMade(r.data, forTool, visit);
   });
   return reset;
@@ -585,7 +585,7 @@ function bindKeyForm(form, { suggest, toolId, onMade }) {
 // inside what step 3 shows, so it is printed here only where nothing else holds it.
 function madeBox(made, { again, done, show }) {
   const box = el('div', 'kmade');
-  box.append(el('p', 'hint', show ? 'This key is shown only once. Copy it now.' : 'This key is shown only once, and it is in step 3. Copy it before you leave.'));
+  box.append(el('p', 'hint', show ? tr('This key is shown only once. Copy it now.') : tr('This key is shown only once, and it is in step 3. Copy it before you leave.')));
   if (show) {
     const chip = el('div', 'linkchip');
     chip.append(el('code', '', made.key));
@@ -595,7 +595,7 @@ function madeBox(made, { again, done, show }) {
   b.type = 'button';
   b.addEventListener('click', again.act);
   const acts = el('div', 'con-acts');
-  acts.append(copyButton(show ? 'Copy key' : 'Copy key only', made.key, { onCopy: done }), b);
+  acts.append(copyButton(show ? tr('Copy key') : tr('Copy key only'), made.key, { onCopy: done }), b);
   box.append(acts);
   return box;
 }
@@ -604,15 +604,15 @@ function renderStepKey() {
   // Paused, closed or full: a key can still be made, and publishes again when new files can.
   const blocked = publishBlock();
   $('conPaused').hidden = !blocked;
-  $('conPaused').textContent = blocked ? blocked + ' A key works again once uploads do.' : '';
+  $('conPaused').textContent = blocked ? blocked + tr(' A key works again once uploads do.') : '';
   const made = CON.made.get(CON.tool);
   const problem = unreachable(curTool());
   $('keyNeedless').hidden = !problem;
-  $('keyNeedless').textContent = problem ? 'No key is needed until the address is public.' : '';
+  $('keyNeedless').textContent = problem ? tr('No key is needed until the address is public.') : '';
   $('keyForm').hidden = !!made || !!problem;
   $('stepKey').classList.toggle('done', !!made);
-  $('keyTitle').textContent = made && !problem ? '“' + made.name + '” is ready' : 'Make a key';
-  qs('[data-submit]', $('keyForm')).textContent = 'Make a key for ' + (CON.tool === 'other' ? 'your tool' : curTool().name);
+  $('keyTitle').textContent = made && !problem ? '“' + made.name + tr('” is ready') : tr('Make a key');
+  qs('[data-submit]', $('keyForm')).textContent = tr('Make a key for ') + (CON.tool === 'other' ? tr('your tool') : curTool().name);
   if (!CON.typed) $('keyName').value = keyNameFor();
   const box = $('keyReveal');
   const sig = made && !problem ? made.id : '';
@@ -622,7 +622,7 @@ function renderStepKey() {
   if (!sig) return;
   box.append(madeBox(made, {
     done: () => startWait(curTool()),
-    again: { label: 'Make another key', act: () => { CON.made.delete(CON.tool); if (CON.wait && CON.wait.toolId === CON.tool) dropWait(); resetConnectKey(); CON.typed = false; renderConnect(); $('keyName').focus(); } },
+    again: { label: tr('Make another key'), act: () => { CON.made.delete(CON.tool); if (CON.wait && CON.wait.toolId === CON.tool) dropWait(); resetConnectKey(); CON.typed = false; renderConnect(); $('keyName').focus(); } },
   }));
 }
 
@@ -630,7 +630,7 @@ function renderStepKey() {
 function tooLate(data, visit) {
   if (visit === CON.visit) return false;
   if (document.body.dataset.state === 'app') {
-    toast('“' + data.name + '” was made after you left, so it was not shown. Remove it and make a new one if you need it.');
+    toast('“' + data.name + tr('” was made after you left, so it was not shown. Remove it and make a new one if you need it.'));
     loadKeys();
   }
   return true;
@@ -645,7 +645,7 @@ const resetConnectKey = bindKeyForm($('keyForm'), {
     CON.typed = false;
     resetConnectKey();
     renderConnect();
-    announce('Key made. What to paste is ready.');
+    announce(tr('Key made. What to paste is ready.'));
     const next = qs('.con-copy.btn-blue', $('conUse'));
     if (next && CON.tool === toolId) next.focus({ preventScroll: true });
     loadKeys();
@@ -659,19 +659,19 @@ $('keyName').addEventListener('input', () => { CON.typed = true; });
 const WEEK = 7 * DAY;
 function usedWords(v) {
   const t = ts(v);
-  if (!t) return 'Never used';
+  if (!t) return tr('Never used');
   const m = Math.round((Date.now() - t) / 60000);
-  if (m < 1) return 'Used just now';
-  if (m < 60) return 'Used ' + plural(m, 'minute') + ' ago';
-  if (m < 1440) return 'Used ' + plural(Math.floor(m / 60), 'hour') + ' ago';
-  if (m < 10080) return 'Used ' + plural(Math.floor(m / 1440), 'day') + ' ago';
-  return 'Used on ' + fmtDate(t);
+  if (m < 1) return tr('Used just now');
+  if (m < 60) return tr('Used ') + plural(m, 'minute') + tr(' ago');
+  if (m < 1440) return tr('Used ') + plural(Math.floor(m / 60), 'hour') + tr(' ago');
+  if (m < 10080) return tr('Used ') + plural(Math.floor(m / 1440), 'day') + tr(' ago');
+  return tr('Used on ') + fmtDate(t);
 }
 function endWords(v) {
-  if (!v) return 'No end date';
+  if (!v) return tr('No end date');
   const left = Date.parse(v) - Date.now();
-  if (left <= 0) return 'Ended ' + fmtDate(v);
-  return left < 14 * DAY ? 'Ends in ' + timeLeft(v) : 'Ends ' + fmtDate(v, true);
+  if (left <= 0) return tr('Ended ') + fmtDate(v);
+  return left < 14 * DAY ? tr('Ends in ') + timeLeft(v) : tr('Ends ') + fmtDate(v, true);
 }
 
 const keyEnded = (k) => !!k.expiresAt && Date.parse(k.expiresAt) <= Date.now();
@@ -692,7 +692,7 @@ async function loadKeys() {
   renderKeys();
   const r = await api('GET', '/api/keys');
   if (r.ok) takeKeys(r.data);
-  else { CON.keysError = 'Could not load your keys. ' + errText(r); renderKeys(); }
+  else { CON.keysError = tr('Could not load your keys. ') + errText(r); renderKeys(); }
   if (S.route.name === 'connect') renderConnect();
 }
 
@@ -701,15 +701,15 @@ const hasTwin = (k) => (CON.keys || []).some((other) => other.id !== k.id && oth
 const keyLabel = (k) => '“' + k.name + '”' + (hasTwin(k) && k.prefix ? ' (' + k.prefix + '…)' : '');
 function keyRow(k) {
   const ended = keyEnded(k);
-  const tag = k.broken ? '<span class="badge bad">Broken</span>' : ended ? '<span class="badge bad">Ended</span>' : k.disabled ? '<span class="badge">Turned off</span>' : '';
-  const meta = [k.connectedFrom !== undefined ? 'Made by artifacts connect' : '', usedWords(k.lastUsedAt), endWords(k.expiresAt), k.prefix ? k.prefix + '…' : '', k.redirects ? 'made ' + plural(k.redirects, 'short link') : ''].filter(Boolean);
+  const tag = k.broken ? `<span class="badge bad">${esc(tr("Broken"))}</span>` : ended ? `<span class="badge bad">${esc(tr("Ended"))}</span>` : k.disabled ? `<span class="badge">${esc(tr("Turned off"))}</span>` : '';
+  const meta = [k.connectedFrom !== undefined ? tr('Made by artifacts connect') : '', usedWords(k.lastUsedAt), endWords(k.expiresAt), k.prefix ? k.prefix + '…' : '', k.redirects ? 'made ' + plural(k.redirects, 'short link') : ''].filter(Boolean);
   const who = esc(k.name);
-  const which = esc(hasTwin(k) && k.prefix ? k.name + ', starting ' + k.prefix : k.name);
+  const which = esc(hasTwin(k) && k.prefix ? k.name + tr(', starting ') + k.prefix : k.name);
   return `<li data-id="${esc(k.id)}" class="${k.disabled || k.broken || ended ? 'off' : ''}">
     <p class="kname"><b>${who}</b>${tag}</p>
-    <p class="kmay">${esc(k.broken ? 'It cannot be used. Remove it and make a new one.' : keyWords(k) + '.')}</p>
+    <p class="kmay">${esc(k.broken ? tr('It cannot be used. Remove it and make a new one.') : keyWords(k) + '.')}</p>
     <p class="kmeta">${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</p>
-    <p class="kacts">${k.broken || ended ? '' : `<button class="btn btn-ghost sm" type="button" data-ktoggle aria-label="${k.disabled ? 'Turn on' : 'Turn off'} ${which}">${k.disabled ? 'Turn on' : 'Turn off'}</button>`}<button class="btn btn-ghost sm kremove" type="button" data-kremove aria-label="Remove ${which}">Remove</button></p>
+    <p class="kacts">${k.broken || ended ? '' : `<button class="btn btn-ghost sm" type="button" data-ktoggle aria-label="${k.disabled ? tr('Turn on') : tr('Turn off')} ${which}">${k.disabled ? tr('Turn on') : tr('Turn off')}</button>`}<button class="btn btn-ghost sm kremove" type="button" data-kremove aria-label="Remove ${which}">${esc(tr("Remove"))}</button></p>
   </li>`;
 }
 function renderKeys() {
@@ -718,9 +718,9 @@ function renderKeys() {
   $('keyCount').textContent = shown.length ? plural(shown.length, 'key') : '';
   $('keyListErr').textContent = CON.keysError;
   let html;
-  if (CON.keysError && !shown.length) html = '<button class="btn sm" type="button" data-kretry>Try again</button>';
-  else if (CON.keys === null) html = '<p class="hint">Loading your keys…</p><div class="kskel" aria-hidden="true"></div>';
-  else if (!shown.length) html = `<div class="con-none"><p><b>No keys yet</b></p><p>${keySays()}</p><button class="btn sm" type="button" data-kfirst>${ic('key')}Make a key</button></div>`;
+  if (CON.keysError && !shown.length) html = `<button class="btn sm" type="button" data-kretry>${esc(tr("Try again"))}</button>`;
+  else if (CON.keys === null) html = `<p class="hint">${esc(tr("Loading your keys…"))}</p><div class="kskel" aria-hidden="true"></div>`;
+  else if (!shown.length) html = `<div class="con-none"><p><b>${esc(tr("No keys yet"))}</b></p><p>${keySays()}</p><button class="btn sm" type="button" data-kfirst>${ic('key')}${esc(tr("Make a key"))}</button></div>`;
   else html = '<ul class="klist">' + shown.map(keyRow).join('') + '</ul>';
   // Left alone when nothing changed, so focus and a pressed button survive a check.
   if (html === CON.listSig) return;
@@ -742,16 +742,16 @@ async function removeKey(key) {
   const label = keyLabel(key);
   // Used this week, or one of two with the same name: ask first, and say which one this is.
   if (twin || (!key.broken && Date.now() - ts(key.lastUsedAt) < WEEK)) {
-    const which = key.prefix ? 'This key starts ' + key.prefix + '…' + (ts(key.createdAt) ? ' and was made ' + fmtDate(ts(key.createdAt)) : '') + '. ' : '';
-    const ok = await confirmDlg('Remove “' + key.name + '”?', which + usedWords(key.lastUsedAt) + '. Whatever uses it stops publishing at once.', 'Remove key', true);
+    const which = key.prefix ? tr('This key starts ') + key.prefix + '…' + (ts(key.createdAt) ? tr(' and was made ') + fmtDate(ts(key.createdAt)) : '') + '. ' : '';
+    const ok = await confirmDlg(tr('Remove “') + key.name + '”?', which + usedWords(key.lastUsedAt) + tr('. Whatever uses it stops publishing at once.'), tr('Remove key'), true);
     if (!ok) return;
     const r = await api('DELETE', url);
-    if (!r.ok) return toast(errText(r, 'Could not remove the key'), { error: true });
+    if (!r.ok) return toast(errText(r, tr('Could not remove the key')), { error: true });
     CON.keys = CON.keys.filter((k) => k.id !== key.id);
     gone();
     renderKeys();
     $('keysTitle').focus();
-    return toast(label + ' is removed.');
+    return toast(label + tr(' is removed.'));
   }
   // Otherwise it is turned off now and deleted when the Undo has gone, so nothing can use it meanwhile.
   CON.removing.add(key.id);
@@ -760,20 +760,20 @@ async function removeKey(key) {
   if (!r.ok) {
     CON.removing.delete(key.id);
     renderKeys();
-    return toast(errText(r, 'Could not remove the key'), { error: true });
+    return toast(errText(r, tr('Could not remove the key')), { error: true });
   }
   gone();
-  toast(label + ' is removed.', {
+  toast(label + tr(' is removed.'), {
     action: async () => {
       const back = await api('PATCH', url, { disabled: key.disabled });
       CON.removing.delete(key.id);
-      if (!back.ok) toast(errText(back, 'Could not bring the key back. It is turned off'), { error: true });
+      if (!back.ok) toast(errText(back, tr('Could not bring the key back. It is turned off')), { error: true });
       loadKeys();
     },
     onLapse: async () => {
       const del = await api('DELETE', url);
       CON.removing.delete(key.id);
-      if (!del.ok && del.status !== 404) toast(errText(del, 'Could not delete the key. It is turned off'), { error: true });
+      if (!del.ok && del.status !== 404) toast(errText(del, tr('Could not delete the key. It is turned off')), { error: true });
       loadKeys();
     },
   });
@@ -794,15 +794,15 @@ $('keyList').addEventListener('click', async (e) => {
   if (e.target.closest('[data-kremove]')) return removeKey(key);
   const t = e.target.closest('[data-ktoggle]');
   if (!t) return;
-  const done = busy(t, key.disabled ? 'Turning on…' : 'Turning off…');
+  const done = busy(t, key.disabled ? tr('Turning on…') : tr('Turning off…'));
   const r = await api('PATCH', '/api/keys/' + encodeURIComponent(key.id), { disabled: !key.disabled });
   if (!r.ok) {
     done();
     CON.listSig = '';
     renderKeys();
-    return toast(errText(r, 'Could not change the key'), { error: true });
+    return toast(errText(r, tr('Could not change the key')), { error: true });
   }
-  toast(key.disabled ? '“' + key.name + '” works again.' : '“' + key.name + '” is off. Turn it on to use it again.');
+  toast(key.disabled ? '“' + key.name + tr('” works again.') : '“' + key.name + tr('” is off. Turn it on to use it again.'));
   loadKeys();
 });
 
@@ -886,9 +886,9 @@ new MutationObserver(() => { if (S.route.name === 'connect') renderConnect(); })
 $('conShow').addEventListener('click', () => { CON.stepsOnPhone = true; renderConnect(); $('toolTitle').focus(); });
 $('conSend').addEventListener('click', () => {
   const url = location.origin + '/#connect';
-  const copy = () => copyText(url).then((ok) => (ok ? toast('Address copied. Open it on your computer.') : copyByHand(url, 'Address')));
+  const copy = () => copyText(url).then((ok) => (ok ? toast(tr('Address copied. Open it on your computer.')) : copyByHand(url, tr('Address'))));
   if (!navigator.share) return copy();
-  navigator.share({ title: 'Connect to ' + PRODUCT, url }).catch((err) => { if (err.name !== 'AbortError') copy(); });
+  navigator.share({ title: tr('Connect to ') + PRODUCT, url }).catch((err) => { if (err.name !== 'AbortError') copy(); });
 });
 for (const id of ['toolTitle', 'keysTitle', 'keyTitle', 'runTitle']) $(id).tabIndex = -1;
 
@@ -900,16 +900,16 @@ quickKeyForm.id = 'quickKeyForm';
 qsa('[id]', quickKeyForm).forEach((n) => { n.id = 'quick-' + n.id; });
 qsa('label[for]', quickKeyForm).forEach((n) => { n.htmlFor = 'quick-' + n.htmlFor; });
 qsa('[aria-describedby]', quickKeyForm).forEach((n) => n.setAttribute('aria-describedby', 'quick-' + n.getAttribute('aria-describedby')));
-qs('[data-submit]', quickKeyForm).textContent = 'Make key';
+qs('[data-submit]', quickKeyForm).textContent = tr('Make key');
 $('commandReveal').before(quickKeyForm);
 const resetQuickKey = bindKeyForm(quickKeyForm, {
-  suggest: () => freeName('My key'),
+  suggest: () => freeName(tr('My key')),
   toolId: () => null,
   onMade: (data, toolId, visit) => {
     loadKeys();
     if (!$('dCommands').open || visit !== CON.visit) return;
     $('commandBack').hidden = quickKeyForm.hidden = true;
-    const box = madeBox(data, { show: true, again: { label: 'Done', act: () => { $('commandReveal').replaceChildren(); $('dCommands').close(); } } });
+    const box = madeBox(data, { show: true, again: { label: tr('Done'), act: () => { $('commandReveal').replaceChildren(); $('dCommands').close(); } } });
     qs('.btn-ghost', box).dataset.kdone = '';
     $('commandReveal').replaceChildren(box);
     qs('.con-copy', box).focus();
@@ -921,7 +921,7 @@ function openCommandKey() {
   $('commandKey').hidden = false;
   $('commandBack').hidden = quickKeyForm.hidden = false;
   $('commandReveal').replaceChildren();
-  $('dCommands').setAttribute('aria-label', 'New key');
+  $('dCommands').setAttribute('aria-label', tr('New key'));
   resetQuickKey();
   qs('.kend', quickKeyForm).open = true;
   qs('[data-name]', quickKeyForm).select();
