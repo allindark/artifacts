@@ -1,6 +1,16 @@
 {
   "name": "Русский",
   "messages": {
+    "Overview": "Обзор",
+    "Users": "Пользователи",
+    "Profile": "Профиль",
+    "Edit user": "Редактирование пользователя",
+    "Active users": "Активные пользователи",
+    "Free slots": "Свободные места",
+    "Workspace capacity: {capacity}": "Всего мест: {capacity}",
+    "Manage users": "Управление пользователями",
+    "No users yet.": "Пользователей пока нет.",
+    "MB": "МБ",
     "Cannot read LDAP settings. Restore the key and settings or configure LDAP again.": "Не удалось прочитать настройки LDAP. Восстановите ключ и настройки или настройте LDAP заново.",
     "&lt;h1&gt;Hello&lt;/h1&gt;, # Markdown, or a React component with a default export": "&lt;h1&gt; Hello&lt;/h1&gt; # Маркировка, или компонент React с по умолчанию экспортом",
     "(done)": "(составлено)",

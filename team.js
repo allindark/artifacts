@@ -198,11 +198,12 @@ async function authenticate(username, password, replacement) {
   return user;
 }
 
-function panel(req, res, note = '', draft = config, open = false) {
+function panel(req, res, note = '', draft = config, view = 'overview') {
   const actor = accounts[grant.id];
   return res.send(adminPage(languageFor(req, actor.language), accounts, grant.token, capacity,
     note || (recovery ? 'Cannot read LDAP settings. Restore the key and settings or configure LDAP again.' : ''),
-    { config: draft, actor, open, active, nonce: res.locals.nonce, mode: config.mode }));
+    { config: draft, actor, view, username: req.body.username, active, nonce: res.locals.nonce, mode: config.mode,
+      saved: ['create', 'quota', 'disable', 'enable', 'language'].includes(req.body.action) }));
 }
 app.post('/login', async (req, res, next) => {
   try {
@@ -260,12 +261,17 @@ app.post('/manage', async (req, res, next) => {
       grant = null;
       return res.redirect(303, '/');
     }
-    const render = (error = '') => authorized(token) ? panel(req, res.status(error ? 400 : 200), error) : denied();
+    if (['overview', 'users', 'add', 'edit', 'directory', 'profile'].includes(action)) {
+      return panel(req, res, '', config, action);
+    }
+    const render = (error = '') => authorized(token) ? panel(req, res.status(error ? 400 : 200), error, config,
+      action === 'language' ? 'profile' : action === 'create' ? (error ? 'add' : 'users') : 'edit') : denied();
     if (['test', 'probe', 'configure', 'local', 'sync', 'link'].includes(action)) {
       if (grant.id && action !== 'sync') return denied();
       const prior = config;
       let draft = config;
-      const show = (note, status = 200) => authorized(token) ? panel(req, res.status(status), note, draft, true) : denied();
+      const show = (note, status = 200) => authorized(token) ? panel(req, res.status(status), note, draft,
+        action === 'link' ? 'edit' : 'directory') : denied();
       try {
         if (action === 'sync') {
           await sync();

@@ -1,8 +1,12 @@
 # Team mode
 
+## Administration
+
+The **Overview** shows workspace capacity and the current sign-in mode. Open **Users** to add an account or select **Edit** to change its quota, suspend access or link it to FreeIPA. Open **LDAP / FreeIPA** to configure the directory or synchronize access. Save changes before switching sections.
+
 ## Language
 
-Sign-in follows the browser's preferred languages, falling back to English. After signing in, open **Settings → You → Language** (Настройки → Профиль → Язык). The selection applies to your workspace across devices. **Use browser language** lets each device choose again. Administrators choose their own language at the top of the workspace list and press **Save**.
+Sign-in follows the browser's preferred languages, falling back to English. After signing in, open **Settings → You → Language** (Настройки → Профиль → Язык). The selection applies to your workspace across devices. **Use browser language** lets each device choose again. Administrators choose their own language under **Profile** and press **Save**.
 
 To add a translation, copy `locales/en.json` to `locales/<language>.json` (a lowercase two- or three-letter language code). Set `name` to the language's own name, translate message values, keep `{placeholders}`, and add noun forms under `plurals` using `Intl.PluralRules` categories as in `ru.json`. Missing messages use the English source. Restart the service or rebuild its image. The server discovers catalogs at startup. Use `tr('English source')` for dashboard text, `esc(tr(...))` in HTML templates, and `htmlText` for the portal. Keep user content, URLs and protocol values out of the catalog.
 
@@ -29,7 +33,7 @@ Both hostnames must resolve to the Docker host from every client. Use a dedicate
 
 ## FreeIPA
 
-Sign in as the local `admin` and expand **Authentication → LDAP / FreeIPA**. The initial mode is **Local only**. Use HTTPS for the portal and dashboards before entering directory credentials. LDAPS protects the connection from the portal to FreeIPA, not the browser connection.
+Sign in as the local `admin` and open **LDAP / FreeIPA** in the menu. The initial mode is **Local only**. Use HTTPS for the portal and dashboards before entering directory credentials. LDAPS protects the connection from the portal to FreeIPA, not the browser connection.
 
 1. Choose **Local + LDAP** or **LDAP only**. The local `admin` can always sign in. Switching modes stops excluded workspaces, including their sites and API access. **Switch to local only** works even during an outage.
 2. Enter the FreeIPA domain, server hostname and optional backup hostname. Use LDAPS (636) or StartTLS (389). Both verify the server certificate. Upload the issuing CA in PEM format for a private CA. Provide a read-only bind DN and password. To reuse the stored password, leave it blank. Changes to the servers, port, transport, CA or bind DN require re-entry.

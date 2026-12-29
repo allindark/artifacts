@@ -1,6 +1,16 @@
 {
   "name": "English",
   "messages": {
+    "Overview": "Overview",
+    "Users": "Users",
+    "Profile": "Profile",
+    "Edit user": "Edit user",
+    "Active users": "Active users",
+    "Free slots": "Free slots",
+    "Workspace capacity: {capacity}": "Workspace capacity: {capacity}",
+    "Manage users": "Manage users",
+    "No users yet.": "No users yet.",
+    "MB": "MB",
     "Cannot read LDAP settings. Restore the key and settings or configure LDAP again.": "Cannot read LDAP settings. Restore the key and settings or configure LDAP again.",
     "&lt;h1&gt;Hello&lt;/h1&gt;, # Markdown, or a React component with a default export": "&lt;h1&gt;Hello&lt;/h1&gt;, # Markdown, or a React component with a default export",
     "(done)": "(done)",
