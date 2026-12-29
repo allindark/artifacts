@@ -51,6 +51,8 @@ test('team accounts cannot reuse another owner’s login, session, key or privat
   const panel = await (await login('admin')).text();
   const token = panel.match(/name="token" value="([^"]+)"/)[1];
   const create = { action: 'create', username: 'alice', password, quota: '10', token };
+  assert.equal((await post('/manage', { action: 'local' })).status, 403);
+  assert.equal((await post('/manage', { action: 'configure', token, mode: 'ldap', transport: 'plain' })).status, 400);
   assert.equal((await post('/manage', { ...create, token: '' })).status, 403);
   assert.equal((await post('/manage', create, 0, base(1))).status, 403);
   for (const username of ['alice', 'bobby']) {

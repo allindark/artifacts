@@ -6,9 +6,10 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import express from 'express';
-import { hashPassword, validateCredentials, verifyPassword } from './lib/auth.js';
+import { hashPassword, validateCredentials, validateUsername, verifyPassword } from './lib/auth.js';
+import { directoryStore, defaults, settings, checkDirectory, withDirectory, lookup } from './lib/ldap.js';
 import { createRateLimiter } from './ratelimit.js';
-import { loginPage, adminPage, ticketPage } from './lib/team-pages.js';
+import { loginPage as renderLogin, adminPage, ticketPage } from './lib/team-pages.js';
 import { languageFor, isPreference } from './lib/i18n.js';
 
 const portal = new URL(process.env.TEAM_URL);
@@ -43,6 +44,18 @@ try {
 }
 if (accounts.length > capacity + 1) throw new Error('TEAM_CAPACITY too small for stored accounts');
 const workers = new Map();
+const store = directoryStore(root);
+let config, recovery = false;
+try { config = store.load(); }
+catch {
+  console.error('Cannot read LDAP settings. Only the local administrator is available.');
+  recovery = true;
+  config = defaults;
+}
+const audit = (event, id) => console.info(JSON.stringify({ time: new Date(), event, id }));
+const active = (a, c = config) => !a.id || (!recovery && !a.disabled &&
+  (a.uuid ? !a.blocked && c.mode !== 'local' : c.mode !== 'ldap'));
+const named = name => accounts.find(a => a.name.toLowerCase() === name.toLowerCase());
 const dashboard = id => `${portal.protocol}//${portal.hostname}:${port + 2 * id - 1}`;
 const content = id => `${files.origin}:${port + 2 * id}`;
 
@@ -74,7 +87,7 @@ function start(account) {
     workers.delete(id);
     if (!child.killed) setTimeout(() => {
       const current = accounts.find(a => a.id === id);
-      if (!current.disabled && !workers.has(id)) start(current);
+      if (active(current) && !workers.has(id)) start(current);
     }, 2000).unref();
   });
   return state.ready;
@@ -87,9 +100,53 @@ async function restart(id) {
     await stopped;
   }
   const current = accounts.find(a => a.id === id);
-  if (!current.disabled && !workers.has(id)) await start(current);
+  if (active(current) && !workers.has(id)) await start(current);
 }
-for (const a of accounts) if (a.id && !a.disabled) start(a);
+for (const a of accounts) if (a.id && active(a)) start(a);
+
+let grant, timer, syncing;
+function authorized(token) {
+  if (!grant || grant.token !== token || grant.expires <= Date.now()) return false;
+  const actor = accounts[grant.id];
+  return !actor.id || (active(actor) && actor.admin);
+}
+async function synchronize(c) {
+  const users = accounts.filter(a => a.uuid);
+  if (!users.length || c.mode === 'local') return;
+  // Finish every lookup before changing access. A network error discards the batch.
+  const results = await withDirectory(c, async client => {
+    const rows = new Map();
+    for (const user of users) rows.set(user, await lookup(client, c, { uuid: user.uuid }));
+    return rows;
+  });
+  if (config !== c) return;
+  const changed = [];
+  const next = accounts.map(a => {
+    if (!results.has(a)) return a;
+    const profile = results.get(a);
+    const owner = profile && named(profile.name);
+    const updated = profile && (!owner || owner === a)
+      ? { ...a, ...profile, blocked: false } : { ...a, blocked: true, admin: false };
+    if (active(a) !== active(updated) || a.name !== updated.name) changed.push(a.id);
+    if (a.admin !== updated.admin || a.blocked !== updated.blocked) audit('directory-access-changed', a.id);
+    return Object.keys(updated).every(key => updated[key] === a[key]) ? a : updated;
+  });
+  if (next.some((a, i) => a !== accounts[i])) save(next);
+  if (grant && !authorized(grant.token)) grant = null;
+  await Promise.all(changed.map(restart));
+}
+function sync() {
+  if (!syncing) syncing = synchronize(config).finally(() => { syncing = null; });
+  return syncing;
+}
+function schedule() {
+  clearInterval(timer);
+  if (config.mode === 'local') return;
+  const run = () => sync().catch(() => audit('directory-sync-failed'));
+  timer = setInterval(run, Number(config.interval) * 60000).unref();
+  run();
+}
+schedule();
 
 const app = express();
 app.disable('x-powered-by');
@@ -107,27 +164,65 @@ app.use((req, res, next) => {
   });
   next();
 });
-app.use(express.urlencoded({ extended: false, limit: '8kb', parameterLimit: 10 }));
+app.use(express.urlencoded({ extended: false, limit: '64kb', parameterLimit: 32 }));
+const loginPage = (language, note) => renderLogin(language, note, config.mode !== 'local' && config.admins);
 app.get('/', (_req, res) => res.send(loginPage(res.locals.language)));
 app.get('/healthz', (_req, res) => {
-  const ok = accounts.every(a => !a.id || a.disabled || workers.get(a.id)?.readyAt < Date.now());
+  const ok = accounts.every(a => !a.id || !active(a) || workers.get(a.id)?.readyAt < Date.now());
   res.status(ok ? 200 : 503).json({ ok });
 });
 
 // A short-lived admin grant stays in the form, never in a host-wide cookie or a URL.
-let grant;
+async function authenticate(username, password, replacement) {
+  const c = config;
+  if (typeof username !== 'string' || typeof password !== 'string' || !password || password.length > 4096) return;
+  const existing = named(username);
+  if (c.mode === 'local' || (existing && !existing.uuid)) {
+    const valid = await verifyPassword(password, existing?.passwordHash ? existing : decoy);
+    if (valid && existing && existing.name === username && active(existing) && accounts.includes(existing)) return existing;
+    return;
+  }
+  if (replacement || existing?.disabled || !/^[a-z0-9._-]{3,32}$/i.test(username)) return;
+  const profile = await withDirectory(c, client => lookup(client, c, { username, password }));
+  if (!profile || c !== config) return;
+  const previous = accounts.find(a => a.uuid === profile.uuid);
+  const owner = named(profile.name);
+  if (previous?.disabled || (owner && owner !== previous) || (existing && existing !== previous)) return;
+  if (!previous && (!c.auto || accounts.length > capacity)) return;
+  const user = {
+    ...(previous || { id: accounts.length, quota: Number(c.defaultQuota) }),
+    ...profile, blocked: false, lastLogin: new Date().toISOString(),
+  };
+  save(previous ? accounts.map(a => a === previous ? user : a) : [...accounts, user]);
+  if (!previous || !active(previous) || previous.name !== user.name) await restart(user.id);
+  return user;
+}
+
+function panel(req, res, note = '', draft = config, open = false) {
+  const actor = accounts[grant.id];
+  return res.send(adminPage(languageFor(req, actor.language), accounts, grant.token, capacity,
+    note || (recovery ? 'Cannot read LDAP settings. Restore the key and settings or configure LDAP again.' : ''),
+    { config: draft, actor, open, active, nonce: res.locals.nonce, mode: config.mode }));
+}
 app.post('/login', async (req, res, next) => {
   try {
     const { username, password, replacement } = req.body || {};
     const ip = req.socket.remoteAddress;
     if (limiter.check(ip).limited) return res.status(429).send(loginPage(res.locals.language, 'Too many attempts. Try again later.'));
-    const account = accounts.find(a => a.name === username && !a.disabled);
-    const valid = await verifyPassword(password, account || decoy);
-    if (!valid || !account || !accounts.includes(account)) {
+    let account;
+    try { account = await authenticate(username, password, replacement); }
+    catch {
+      limiter.fail(ip);
+      audit('authentication-unavailable');
+      return res.status(503).send(loginPage(res.locals.language, 'Sign-in unavailable. Try again later.'));
+    }
+    if (!account || !accounts.includes(account) || !active(account)) {
+      audit('sign-in-denied');
       limiter.fail(ip);
       return res.status(401).send(loginPage(res.locals.language, 'Invalid username or password.'));
     }
     const { id } = account;
+    audit('sign-in', id);
     if (replacement) {
       validateCredentials(username, replacement);
       const changed = { ...account, ...await hashPassword(replacement) };
@@ -137,9 +232,9 @@ app.post('/login', async (req, res, next) => {
       else await restart(id);
       return res.send(loginPage(res.locals.language, 'Password changed. Sign in with the new password.'));
     }
-    if (!id) {
-      grant = { token: random(), expires: Date.now() + 900_000 };
-      return res.send(adminPage(languageFor(req, account.language), accounts, grant.token, capacity));
+    if (!id || (account.admin && req.body.manage === 'yes')) {
+      grant = { id, token: random(), expires: Date.now() + 900_000 };
+      return panel(req, res);
     }
     const worker = workers.get(id);
     if (!worker || !Number.isFinite(worker.readyAt) || worker.child.killed) {
@@ -147,10 +242,10 @@ app.post('/login', async (req, res, next) => {
     }
     // The verifier rejects any ticket issued within one second of a restart.
     if (worker.readyAt > Date.now()) await delay(worker.readyAt - Date.now());
-    if (!accounts.includes(account) || workers.get(id) !== worker) return res.sendStatus(409);
+    if (!accounts.includes(account) || !active(account) || workers.get(id) !== worker) return res.sendStatus(409);
     const iat = Math.floor(Date.now() / 1000) + 1;
     const aud = dashboard(id);
-    const body = Buffer.from(JSON.stringify({ aud, sub: username, iat, exp: iat + 45, jti: random() })).toString('base64url');
+    const body = Buffer.from(JSON.stringify({ aud, sub: account.name, iat, exp: iat + 45, jti: random() })).toString('base64url');
     const ticket = `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`;
     res.send(ticketPage(res.locals.language, aud, ticket, res.locals.nonce));
   } catch (err) { next(err); }
@@ -159,26 +254,77 @@ app.post('/login', async (req, res, next) => {
 app.post('/manage', async (req, res, next) => {
   try {
     const { token, action, username, password, quota } = req.body || {};
-    if (!grant || grant.token !== token || grant.expires <= Date.now()) return res.status(403).send(loginPage(res.locals.language, 'Sign in again.'));
+    const denied = () => res.status(403).send(loginPage(res.locals.language, 'Sign in again.'));
+    if (!authorized(token)) return denied();
     if (action === 'logout') {
       grant = null;
       return res.redirect(303, '/');
     }
-    const render = (error = '') => res.status(error ? 400 : 200).send(adminPage(languageFor(req, accounts[0].language), accounts, token, capacity, error));
+    const render = (error = '') => authorized(token) ? panel(req, res.status(error ? 400 : 200), error) : denied();
+    if (['test', 'probe', 'configure', 'local', 'sync', 'link'].includes(action)) {
+      if (grant.id && action !== 'sync') return denied();
+      const prior = config;
+      let draft = config;
+      const show = (note, status = 200) => authorized(token) ? panel(req, res.status(status), note, draft, true) : denied();
+      try {
+        if (action === 'sync') {
+          await sync();
+          return show('Synchronization complete.');
+        }
+        if (action === 'link') {
+          const user = accounts.find(a => a.id && !a.uuid && a.name === username);
+          if (!user || config.mode === 'local' || req.body.confirm !== 'yes') return res.sendStatus(400);
+          const profile = await withDirectory(config, client => lookup(client, config, { username }));
+          if (!authorized(token) || config !== prior || !accounts.includes(user)) return denied();
+          if (!profile || accounts.some(a => a.uuid === profile.uuid)) return show('Cannot link this account.', 400);
+          const linked = { id: user.id, quota: user.quota, disabled: user.disabled, ...profile };
+          save(accounts.map(a => a === user ? linked : a));
+          audit('account-linked', user.id);
+          await restart(user.id);
+          return show('Account linked.');
+        }
+        if (action === 'local') draft = { ...config, mode: 'local' };
+        else {
+          draft = settings(req.body, config);
+          const profile = await withDirectory(draft, async client => {
+            await checkDirectory(client, draft);
+            if (action === 'probe') {
+              validateUsername(req.body.probe);
+              return lookup(client, draft, { username: req.body.probe });
+            }
+          });
+          if (!authorized(token) || config !== prior) return denied();
+          if (action === 'test') return show('Connection and groups verified.');
+          if (action === 'probe') return show(profile ? (profile.admin ? 'Administrator access.' : 'Workspace access.') : 'No directory access.');
+        }
+      } catch {
+        audit('directory-check-failed', grant?.id);
+        return show('Check the server, certificate, bind credentials, search bases and groups.', 400);
+      }
+      const running = new Set(accounts.filter(a => a.id && active(a)));
+      store.save(draft);
+      recovery = false;
+      config = draft;
+      audit('directory-settings-saved', grant.id);
+      await Promise.all(accounts.filter(a => a.id && running.has(a) !== active(a)).map(a => restart(a.id)));
+      schedule();
+      return show('Authentication settings saved.');
+    }
     if (action === 'language') {
       const language = req.body.language;
       if (!isPreference(language)) return res.sendStatus(400);
-      save([{ ...accounts[0], language }, ...accounts.slice(1)]);
+      save(accounts.map(a => a.id === grant.id ? { ...a, language } : a));
     } else if (action === 'create') {
       try { validateCredentials(username, password); } catch { return render('Check the username and password length.'); }
       if (!/^[1-9]\d{0,8}$/.test(quota)) return render('Enter a quota in MB.');
       const credentials = await hashPassword(password);
-      if (grant?.token !== token) return res.sendStatus(403);
+      if (!authorized(token)) return denied();
       if (accounts.some(a => a.name.toLowerCase() === username.toLowerCase())) return render('Username already taken.');
       if (accounts.length > capacity) return render('No free workspaces.');
       const user = { id: accounts.length, name: username, quota: Number(quota), ...credentials };
       save([...accounts, user]);
-      await start(user);
+      audit('workspace-created', user.id);
+      if (active(user)) await start(user);
     } else {
       const user = accounts.find(a => a.id && a.name === username);
       if (!user || !['disable', 'enable', 'quota'].includes(action)) return res.sendStatus(400);
@@ -188,6 +334,7 @@ app.post('/manage', async (req, res, next) => {
         updated.quota = Number(quota);
       } else updated.disabled = action === 'disable';
       save(accounts.map(a => a === user ? updated : a));
+      audit(action, user.id);
       await restart(user.id);
     }
     render();
@@ -195,7 +342,7 @@ app.post('/manage', async (req, res, next) => {
 });
 app.use((err, _req, res, _next) => {
   if (err.status === 400) return res.status(400).send(loginPage(res.locals.language, 'Check the form. Passwords need at least 8 characters.'));
-  console.error(err.message);
+  console.error('Portal request failed:', err.name);
   res.sendStatus(500);
 });
 app.listen(port, () => {

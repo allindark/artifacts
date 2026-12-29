@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Team administrators can connect FreeIPA over LDAPS or StartTLS, grant access by group and synchronize workspace access.
+
 - Help and feedback is now in Settings → About only, outside the navigation, account menu and command palette.
 
 - English and Russian for the team portal and dashboard, with browser detection and a language preference saved per account.

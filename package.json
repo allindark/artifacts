@@ -60,6 +60,7 @@
     "bpmn-js": "18.31.0",
     "bpmn-moddle": "^10.3.1",
     "express": "^4.22.3",
+    "ldapts": "^9.3.11",
     "marked": "^15.0.0",
     "nanoid": "^5.0.9",
     "react": "18.3.1",
