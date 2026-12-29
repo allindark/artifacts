@@ -557,7 +557,6 @@ function commands() {
     link('cmd:keys', tr('Manage keys'), 'key', keysView, { words: 'api tokens turn off remove' }),
     link('cmd:trash', tr('Find in Trash'), 'trash', trashView, { words: 'deleted restore recover undelete' }),
     { key: 'cmd:signout', label: tr('Sign out'), icon: 'logout', run: () => signOutHere(), words: 'log out leave' },
-    { key: 'cmd:help', label: tr('Help and feedback'), icon: 'help', run: () => openHelp(), words: 'support bug idea question guides shortcuts getting started' },
     { key: 'cmd:theme', label: isDark() ? tr('Switch to light theme') : tr('Switch to dark theme'), icon: isDark() ? 'sun' : 'moon', run: toggleTheme, words: 'appearance colours dark light' },
     cfg.hosted && cfg.accountUrl && { key: 'cmd:plan', label: tr('Your account'), icon: 'open', run: () => window.open(cfg.accountUrl, '_blank', 'noopener'), words: 'billing plan upgrade subscription invoice' },
     isDesk(S.route) && S.route.name !== 'library' && S.tabs.get(locKey(S.route)) && { key: 'cmd:tab', label: tr('Tab menu'), icon: 'pin', run: () => tabActions($('tabMenu'), locKey(S.route)) },
@@ -670,7 +669,7 @@ function idleRows() {
   const state = libraryState();
   if (S.loaded && !S.items.length && !S.projects.size) {
     return Object.assign([
-      { title: tr('Start here'), items: keys(all, ['cmd:new', 'cmd:setup', 'cmd:help']) },
+      { title: tr('Start here'), items: keys(all, ['cmd:new', 'cmd:setup']) },
     ], { note: tr('Nothing published yet. Paste text or drop a file here to publish it.') });
   }
   const often = [...all, ...places].map((r) => [r, uses(r.key)]).filter(([, w]) => w >= 1.5).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([r]) => r);
@@ -684,7 +683,7 @@ function idleRows() {
     { title: tr('Recent projects'), items: visitedProjects().filter((p) => S.projects.has(p)).slice(0, 3).map(projectRow) },
     { title: tr('Used often'), items: often },
     { title: tr('Saved searches'), items: prefs.saved.slice(0, 6).map(savedRow) },
-    { title: tr('Actions'), items: rest(keys(all, ['cmd:new', 'cmd:project', 'cmd:setup', 'cmd:help', 'cmd:plan'])) },
+    { title: tr('Actions'), items: rest(keys(all, ['cmd:new', 'cmd:project', 'cmd:setup', 'cmd:plan'])) },
     { title: tr('Go to'), items: rest(keys(places, ['page:library', 'page:connect', 'page:settings', 'page:settings/room', 'page:trash'])) },
   ], state);
 }

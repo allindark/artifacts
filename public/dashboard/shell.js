@@ -568,7 +568,6 @@ function accountMenu(anchor) {
   openMenu(anchor, [
     { head: S.user + ' ·\u00a0' + hostOf() },
     { label: isDark() ? tr('Light theme') : tr('Dark theme'), icon: isDark() ? 'sun' : 'moon', act: toggleTheme },
-    { label: tr('Help and feedback'), icon: 'help', act: () => { anchor.focus(); helpAction()(); } },
     { label: tr('Settings'), icon: 'sliders', act: () => { location.hash = '#settings'; } },
     ...(cfg.hosted && cfg.accountUrl ? [{ label: tr('Your account'), icon: 'open', act: () => window.open(cfg.accountUrl, '_blank', 'noopener') }] : []),
     { sep: true },

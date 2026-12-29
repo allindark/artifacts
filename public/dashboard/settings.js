@@ -544,13 +544,6 @@ $('exportBtn').addEventListener('click', async () => {
 // About
 // ---------------------------------------------------------------------------------------------
 const PROJECT_URL = 'https://github.com/anvilnine/artifacts';
-// The help dialog where there is one, else the help page, else the section that lists what there is.
-function helpAction() {
-  if (typeof openHelp === 'function') return () => openHelp();
-  const url = S.cfg && S.cfg.helpUrl;
-  if (url) return () => window.open(url, '_blank', 'noopener');
-  return () => { location.hash = '#settings/about'; };
-}
 function renderAbout() {
   const cfg = S.cfg || {};
   const out = (href, label) => `<a class="btn" href="${esc(href)}" target="_blank" rel="noopener">${label}${ic('open')}</a>`;

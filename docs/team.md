@@ -6,6 +6,8 @@ Sign-in follows the browser's preferred languages, falling back to English. Afte
 
 To add a translation, copy `locales/en.json` to `locales/<language>.json` (a lowercase two- or three-letter language code). Set `name` to the language's own name, translate message values, keep `{placeholders}`, and add noun forms under `plurals` using `Intl.PluralRules` categories as in `ru.json`. Missing messages use the English source. Restart the service or rebuild its image. The server discovers catalogs at startup. Use `tr('English source')` for dashboard text, `esc(tr(...))` in HTML templates, and `htmlText` for the portal. Keep user content, URLs and protocol values out of the catalog.
 
+For help and feedback, open **Settings → About** (Настройки → О сервисе).
+
 ## Deployment
 
 Run `docker compose -f compose.team.yml up -d --build --wait` with these values in a private `.env` file. Use a new Compose project and volume for a team. The original standalone installation and its data stay separate.

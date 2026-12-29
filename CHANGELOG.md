@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Help and feedback is now in Settings → About only, outside the navigation, account menu and command palette.
+
 - English and Russian for the team portal and dashboard, with browser detection and a language preference saved per account.
 
 - [Team mode](docs/team.md): one sign-in page, separate personal dashboards, projects, storage, API keys and site origins. An administrator can create or suspend accounts and change storage quotas.
