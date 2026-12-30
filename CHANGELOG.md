@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Team deployments can route all local and FreeIPA workspaces through one port with wildcard DNS, without a fixed account count. The admin overview shows free disk space.
+
 - The team admin panel now has separate overview, user management, LDAP and profile pages with responsive navigation.
 
 - Team administrators can connect FreeIPA over LDAPS or StartTLS, grant access by group and synchronize workspace access.

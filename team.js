@@ -2,7 +2,9 @@
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, statfsSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { teamRoutes, forward } from './lib/team-router.js';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import express from 'express';
@@ -14,12 +16,14 @@ import { languageFor, isPreference } from './lib/i18n.js';
 
 const portal = new URL(process.env.TEAM_URL);
 const files = new URL(process.env.TEAM_FILES_URL);
-const port = Number(portal.port);
-const capacity = Number(process.env.TEAM_CAPACITY || 10);
+const routes = process.env.TEAM_WORKSPACES_URL && teamRoutes(portal, files, process.env.TEAM_WORKSPACES_URL);
+const port = Number(routes ? process.env.TEAM_PORT || 8800 : portal.port);
+// Old IP-only deployments publish a finite range of port pairs.
+const portPairs = routes ? Infinity : Number(process.env.TEAM_CAPACITY || Math.floor((65535 - port) / 2));
 if (!['http:', 'https:'].includes(portal.protocol) || portal.protocol !== files.protocol ||
-    portal.hostname === files.hostname || files.port || !port || !Number.isInteger(capacity) ||
-    capacity < 1 || port + 2 * capacity > 65535) {
-  throw new Error('Use distinct portal and content hosts, a non-default portal port and a valid capacity.');
+    portal.hostname === files.hostname || !Number.isInteger(port) || port < 1 || port > 65535 ||
+    (!routes && (files.port || !Number.isInteger(portPairs) || portPairs < 1 || port + 2 * portPairs > 65535))) {
+  throw new Error('Check team origins and listening ports.');
 }
 const root = process.env.TEAM_DATA_DIR || '/data/team';
 const registry = join(root, 'accounts.json');
@@ -42,7 +46,11 @@ try {
   validateCredentials('admin', password);
   save([{ name: 'admin', id: 0, ...await hashPassword(password) }]);
 }
-if (accounts.length > capacity + 1) throw new Error('TEAM_CAPACITY too small for stored accounts');
+if (accounts.length > portPairs + 1) throw new Error('Not enough published port pairs for stored accounts');
+function freeBytes() {
+  const { bavail, bsize } = statfsSync(root);
+  return bavail * bsize;
+}
 const workers = new Map();
 const store = directoryStore(root);
 let config, recovery = false;
@@ -56,15 +64,16 @@ const audit = (event, id) => console.info(JSON.stringify({ time: new Date(), eve
 const active = (a, c = config) => !a.id || (!recovery && !a.disabled &&
   (a.uuid ? !a.blocked && c.mode !== 'local' : c.mode !== 'ldap'));
 const named = name => accounts.find(a => a.name.toLowerCase() === name.toLowerCase());
-const dashboard = id => `${portal.protocol}//${portal.hostname}:${port + 2 * id - 1}`;
-const content = id => `${files.origin}:${port + 2 * id}`;
+const dashboard = routes ? routes.dashboard : id => `${portal.protocol}//${portal.hostname}:${port + 2 * id - 1}`;
+const content = routes ? routes.content : id => `${files.origin}:${port + 2 * id}`;
 
 function start(account) {
   const { id, name, quota } = account;
+  const socketPath = routes ? join(tmpdir(), `team-${randomBytes(16).toString('hex')}`) : null;
   const child = fork(new URL('./server.js', import.meta.url), [], {
     env: {
       PATH: process.env.PATH, NODE_ENV: 'production',
-      PORT: String(port + 2 * id - 1), TEAM_CONTENT_PORT: String(port + 2 * id),
+      ...(routes ? { TEAM_SOCKET: socketPath, TRUST_PROXY: 'xff' } : { PORT: String(port + 2 * id - 1), TEAM_CONTENT_PORT: String(port + 2 * id) }),
       BASE_URL: dashboard(id), CONTENT_URL: content(id),
       DATA_DIR: join(root, String(id)), STORAGE_BACKEND: 'local',
       STORAGE_LIMIT_MB: String(quota), ARTIFACTS_API_KEY: random(),
@@ -73,7 +82,7 @@ function start(account) {
     },
     execArgv: [],
   });
-  const state = { child, readyAt: Infinity };
+  const state = { child, socketPath, readyAt: Infinity };
   state.ready = new Promise(resolve => {
     child.once('message', msg => {
       if (msg.ready) state.readyAt = msg.ticketsSince + 1000;
@@ -85,7 +94,8 @@ function start(account) {
   child.once('error', err => console.error(`Workspace ${id}:`, err.message));
   child.once('close', () => {
     workers.delete(id);
-    if (!child.killed) setTimeout(() => {
+    if (socketPath) rmSync(socketPath, { force: true });
+    if (!routes && !child.killed) setTimeout(() => {
       const current = accounts.find(a => a.id === id);
       if (active(current) && !workers.has(id)) start(current);
     }, 2000).unref();
@@ -100,9 +110,17 @@ async function restart(id) {
     await stopped;
   }
   const current = accounts.find(a => a.id === id);
-  if (active(current) && !workers.has(id)) await start(current);
+  if (!routes && active(current) && !workers.has(id)) await start(current);
 }
-for (const a of accounts) if (a.id && active(a)) start(a);
+if (!routes) for (const a of accounts) if (a.id && active(a)) start(a);
+
+async function readyWorker(account) {
+  if (routes && !workers.has(account.id)) start(account);
+  const worker = workers.get(account.id);
+  if (routes) await worker.ready;
+  if (worker && !worker.child.killed && Number.isFinite(worker.readyAt) &&
+      workers.get(account.id) === worker && active(accounts[account.id])) return worker;
+}
 
 let grant, timer, syncing;
 function authorized(token) {
@@ -150,6 +168,17 @@ schedule();
 
 const app = express();
 app.disable('x-powered-by');
+if (routes) app.use(async (req, res, next) => {
+  const host = req.get('host')?.toLowerCase();
+  if (host === portal.host) return next();
+  const account = accounts[routes.identify(host)];
+  if (!account || !active(account)) return res.sendStatus(421);
+  try {
+    const worker = await readyWorker(account);
+    if (!worker) return res.sendStatus(503);
+    forward(req, res, worker.socketPath);
+  } catch (err) { next(err); }
+});
 app.use((req, res, next) => {
   if (req.get('host')?.toLowerCase() !== portal.host) return res.sendStatus(421);
   if (req.method === 'POST' && req.get('origin') !== portal.origin) return res.sendStatus(403);
@@ -160,7 +189,7 @@ app.use((req, res, next) => {
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'origin',
     'Cross-Origin-Opener-Policy': 'same-origin',
-    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${res.locals.nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' ${portal.protocol}//${portal.hostname}:*`,
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${res.locals.nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
   });
   next();
 });
@@ -168,7 +197,7 @@ app.use(express.urlencoded({ extended: false, limit: '64kb', parameterLimit: 32 
 const loginPage = (language, note) => renderLogin(language, note, config.mode !== 'local' && config.admins);
 app.get('/', (_req, res) => res.send(loginPage(res.locals.language)));
 app.get('/healthz', (_req, res) => {
-  const ok = accounts.every(a => !a.id || !active(a) || workers.get(a.id)?.readyAt < Date.now());
+  const ok = !!routes || accounts.every(a => !a.id || !active(a) || workers.get(a.id)?.readyAt < Date.now());
   res.status(ok ? 200 : 503).json({ ok });
 });
 
@@ -188,7 +217,7 @@ async function authenticate(username, password, replacement) {
   const previous = accounts.find(a => a.uuid === profile.uuid);
   const owner = named(profile.name);
   if (previous?.disabled || (owner && owner !== previous) || (existing && existing !== previous)) return;
-  if (!previous && (!c.auto || accounts.length > capacity)) return;
+  if (!previous && (!c.auto || accounts.length > portPairs || !freeBytes())) return;
   const user = {
     ...(previous || { id: accounts.length, quota: Number(c.defaultQuota) }),
     ...profile, blocked: false, lastLogin: new Date().toISOString(),
@@ -200,9 +229,9 @@ async function authenticate(username, password, replacement) {
 
 function panel(req, res, note = '', draft = config, view = 'overview') {
   const actor = accounts[grant.id];
-  return res.send(adminPage(languageFor(req, actor.language), accounts, grant.token, capacity,
+  return res.send(adminPage(languageFor(req, actor.language), accounts, grant.token, freeBytes(),
     note || (recovery ? 'Cannot read LDAP settings. Restore the key and settings or configure LDAP again.' : ''),
-    { config: draft, actor, view, username: req.body.username, active, nonce: res.locals.nonce, mode: config.mode,
+    { config: draft, actor, view, username: req.body.username, active, nonce: res.locals.nonce, mode: config.mode, portsFull: accounts.length > portPairs,
       saved: ['create', 'quota', 'disable', 'enable', 'language'].includes(req.body.action) }));
 }
 app.post('/login', async (req, res, next) => {
@@ -237,8 +266,8 @@ app.post('/login', async (req, res, next) => {
       grant = { id, token: random(), expires: Date.now() + 900_000 };
       return panel(req, res);
     }
-    const worker = workers.get(id);
-    if (!worker || !Number.isFinite(worker.readyAt) || worker.child.killed) {
+    const worker = await readyWorker(account);
+    if (!worker) {
       return res.status(503).send(loginPage(res.locals.language, 'Your workspace is starting. Try again in a few seconds.'));
     }
     // The verifier rejects any ticket issued within one second of a restart.
@@ -248,6 +277,7 @@ app.post('/login', async (req, res, next) => {
     const aud = dashboard(id);
     const body = Buffer.from(JSON.stringify({ aud, sub: account.name, iat, exp: iat + 45, jti: random() })).toString('base64url');
     const ticket = `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`;
+    res.set('Content-Security-Policy', `${res.get('Content-Security-Policy')} ${aud}`);
     res.send(ticketPage(res.locals.language, aud, ticket, res.locals.nonce));
   } catch (err) { next(err); }
 });
@@ -326,11 +356,12 @@ app.post('/manage', async (req, res, next) => {
       const credentials = await hashPassword(password);
       if (!authorized(token)) return denied();
       if (accounts.some(a => a.name.toLowerCase() === username.toLowerCase())) return render('Username already taken.');
-      if (accounts.length > capacity) return render('No free workspaces.');
+      if (accounts.length > portPairs) return render('No published port pairs left.');
+      if (!freeBytes()) return render('No disk space available.');
       const user = { id: accounts.length, name: username, quota: Number(quota), ...credentials };
       save([...accounts, user]);
       audit('workspace-created', user.id);
-      if (active(user)) await start(user);
+      if (!routes && active(user)) await start(user);
     } else {
       const user = accounts.find(a => a.id && a.name === username);
       if (!user || !['disable', 'enable', 'quota'].includes(action)) return res.sendStatus(400);

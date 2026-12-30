@@ -3107,12 +3107,14 @@ app.disable('x-powered-by');
 // In team mode the dashboard and the content listener must not be interchangeable,
 // even when a non-browser client supplies its own Host header.
 const teamContentPort = Number(process.env.TEAM_CONTENT_PORT);
-if (teamContentPort) {
+const teamSocket = process.env.TEAM_SOCKET;
+const teamWorker = teamContentPort || teamSocket;
+if (teamWorker) {
   if (!origins.split || !ticketKey) throw new Error('Team workspaces require split origins and ticket login');
   const dashboard = new URL(BASE_URL).host;
   const content = new URL(ARTIFACT_URL).host;
   app.use((req, res, next) => {
-    const expected = req.socket.localPort === teamContentPort ? content : dashboard;
+    const expected = (teamSocket ? origins.isContentHost(req) : req.socket.localPort === teamContentPort) ? content : dashboard;
     if (req.get('host')?.toLowerCase() !== expected) return res.sendStatus(421);
     next();
   });
@@ -5485,7 +5487,7 @@ app.get('/api/auth/session', (req, res) => {
     const authenticated = !!sessionPrincipal(req);
     return res.json({
       authenticated, needsSetup: false, signInElsewhere: { url: LOGIN_TICKET_URL },
-      ...(teamContentPort && authenticated ? { username: process.env.LOGIN_TICKET_SUBJECT } : {}),
+      ...(teamWorker && authenticated ? { username: process.env.LOGIN_TICKET_SUBJECT } : {}),
     });
   }
   res.json({ authenticated: !!sessionPrincipal(req), needsSetup: !auth.admin });
@@ -6616,18 +6618,18 @@ async function scanTrashAndPins() {
   }
 }
 
-if (teamContentPort) {
+if (teamWorker) {
   // A suspended workspace must not accept an old dashboard cookie on reactivation.
   await update((a) => { a.adminSecret = crypto.randomBytes(32).toString('hex'); });
-  await new Promise((resolve) => app.listen(teamContentPort, resolve));
+  if (teamContentPort) await new Promise((resolve) => app.listen(teamContentPort, resolve));
   process.on('disconnect', () => process.exit(0));
 }
-app.listen(PORT, () => {
-  if (teamContentPort) process.send?.({ ready: true, ticketsSince });
+app.listen(teamSocket || PORT, () => {
+  if (teamWorker) process.send?.({ ready: true, ticketsSince });
   // It reads every record, so it lets whoever woke the server be answered first.
   setTimeout(cleanTrashAndPins, 2000).unref();
   usage.start();
-  console.log(`artifacts-host listening on :${PORT} (base url ${BASE_URL})`);
+  console.log(`artifacts-host listening on ${teamSocket ? 'workspace socket' : ':' + PORT} (base url ${BASE_URL})`);
   if (!auth.admin && !ticketKey) console.log(`Open ${BASE_URL} to create your account.`);
   if (TRUST_PROXY === 'none') {
     console.warn(

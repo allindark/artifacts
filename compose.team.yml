@@ -8,9 +8,9 @@ services:
       TEAM_URL: ${TEAM_URL:?set TEAM_URL}
       TEAM_FILES_URL: ${TEAM_FILES_URL:?set TEAM_FILES_URL}
       TEAM_ADMIN_PASSWORD: ${TEAM_ADMIN_PASSWORD:?set TEAM_ADMIN_PASSWORD}
-      TEAM_CAPACITY: "10"
+      TEAM_WORKSPACES_URL: ${TEAM_WORKSPACES_URL:?set TEAM_WORKSPACES_URL}
     ports:
-      - "${TEAM_BIND:?set TEAM_BIND}:8800-8820:8800-8820"
+      - "${TEAM_BIND:?set TEAM_BIND}:8800:8800"
     volumes:
       - team-data:/data
     restart: unless-stopped

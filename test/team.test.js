@@ -6,6 +6,9 @@ import http from 'node:http';
 import net from 'node:net';
 import { randomInt } from 'node:crypto';
 import { tmpDir } from './helpers/tmp.js';
+import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { hashPassword } from '../lib/auth.js';
 
 async function freeRange() {
   for (let n = 0; n < 20; n++) {
@@ -26,6 +29,58 @@ async function freeRange() {
   }
   throw new Error('No free team port range');
 }
+
+test('one team listener isolates workspace and content hosts beyond the old port range', async t => {
+  const port = await freeRange();
+  const root = await tmpDir();
+  const password = 'temporary-test-password';
+  const credentials = await hashPassword(password);
+  const accounts = Array.from({ length: 11 }, (_, id) => ({ id, name: id ? `user${id}` : 'admin', quota: 20, ...credentials }));
+  writeFileSync(join(root, 'accounts.json'), JSON.stringify(accounts));
+  const origin = 'https://team.example.org';
+  const child = fork(new URL('../team.js', import.meta.url), [], {
+    execArgv: [], silent: true,
+    env: { PATH: process.env.PATH, TEAM_URL: origin, TEAM_PORT: String(port), TEAM_DATA_DIR: root,
+      TEAM_WORKSPACES_URL: 'https://work.example.org', TEAM_FILES_URL: 'https://sites.example.net' },
+  });
+  child.stderr.pipe(process.stderr);
+  t.after(async () => {
+    if (child.exitCode !== null) return;
+    const stopped = once(child, 'close');
+    child.kill();
+    await stopped;
+  });
+  await once(child, 'message');
+  function send(host, path, fields, session) {
+    return new Promise((resolve, reject) => {
+      const headers = fields ? { host, origin, 'content-type': 'application/x-www-form-urlencoded' } : { host };
+      Object.assign(headers, session);
+      const req = http.request({ hostname: '127.0.0.1', port, path, headers, method: fields ? 'POST' : 'GET' }, async res => {
+        resolve({ status: res.statusCode, headers: res.headers, text: Buffer.concat(await res.toArray()).toString() });
+      });
+      req.on('error', reject);
+      req.end(fields ? new URLSearchParams(fields).toString() : undefined);
+    });
+  }
+  const login = username => send('team.example.org', '/login', { username, password });
+  const token = (await login('admin')).text.match(/name="token" value="([^"]+)"/)[1];
+  const manage = action => send('team.example.org', '/manage', { token, action, username: 'eleven', password, quota: '20' });
+  assert.equal((await manage('create')).status, 200);
+  const ticket = (await login('eleven')).text.match(/name="ticket" value="([^"]+)"/)[1];
+  const host = 'w11.work.example.org';
+  const exchange = await send(host, '/api/auth/ticket', { ticket });
+  assert.equal(exchange.status, 303);
+  const cookie = exchange.headers['set-cookie'][0].split(';')[0];
+  const page = await send(host, '/', null, { cookie });
+  const csrf = page.text.match(/name="artifacts-csrf" content="([^"]+)"/)[1];
+  const list = name => send(name, '/api/artifacts', null, { cookie, 'X-Artifacts-Csrf': csrf });
+  assert.equal((await list(host)).status, 200);
+  assert.equal((await list('w1.work.example.org')).status, 401);
+  assert.equal((await list('w11.sites.example.net')).status, 404);
+  assert.equal((await list('w11.work.example.org.invalid')).status, 421);
+  await manage('disable');
+  assert.equal((await list(host)).status, 421);
+});
 
 test('team accounts cannot reuse another owner’s login, session, key or private site', async t => {
   const port = await freeRange();
